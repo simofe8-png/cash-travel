@@ -11,7 +11,7 @@ import {
 import { localDateOf } from '../../domain/time';
 import type { Clock } from '../ports/Clock';
 import type { DocumentRenderer, DocumentSource, DocumentStore, RenderedPage } from '../ports/DocumentStore';
-import type { TripDocument, TripDocumentRepository } from '../ports/TripDocumentRepository';
+import type { DocumentFolder, TripDocument, TripDocumentRepository } from '../ports/TripDocumentRepository';
 import type { UnitOfWork } from '../ports/UnitOfWork';
 
 /** Files without a DB reference younger than this are left alone (an import may be in progress). */
@@ -26,6 +26,72 @@ export class DocumentImportError extends Error {
     super(`Document import failed: ${code}`, cause === undefined ? undefined : { cause });
     this.name = 'DocumentImportError';
   }
+}
+
+/** Longest folder name (the database allows the same). */
+export const MAX_FOLDER_NAME_LENGTH = 60;
+
+export type FolderErrorCode = 'NAME_EMPTY' | 'NAME_TAKEN' | 'TOO_DEEP';
+
+export class FolderError extends Error {
+  constructor(readonly code: FolderErrorCode) {
+    super(`Folder operation failed: ${code}`);
+    this.name = 'FolderError';
+  }
+}
+
+export interface FolderView extends DocumentFolder {
+  /** Documents and sub-folders anywhere inside the folder. */
+  readonly documentCount: number;
+  readonly folderCount: number;
+  /** Whether a sub-folder can be created inside it (two levels at most). */
+  readonly canHaveSubfolders: boolean;
+}
+
+/** One level of the documents tree: where we are, what is above, and what is inside. */
+export interface FolderListing {
+  /** The open folder, or null at the top level. */
+  readonly folder: FolderView | null;
+  /** Ancestors from the top level down to the open folder (excluded). */
+  readonly path: readonly DocumentFolder[];
+  readonly folders: readonly FolderView[];
+  readonly documents: readonly TripDocumentView[];
+  /** Whether "new folder" is offered here. */
+  readonly canCreateFolder: boolean;
+}
+
+const folderName = (input: string): string | null => {
+  const s = input.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
+  return s ? [...s].slice(0, MAX_FOLDER_NAME_LENGTH).join('').trim() : null;
+};
+
+/** The temporary-file checks shared by document and receipt imports. */
+export type ImportInspector = Pick<DocumentStore, 'readHead' | 'sizeOf' | 'availableBytes' | 'discardSource'>;
+
+/**
+ * Validates a picked/captured temporary file by content: supported type (magic bytes), not empty, not oversized,
+ * enough free space. A rejected file's temporary copy is discarded.
+ */
+export async function inspectImport(files: ImportInspector, sourceUri: string): Promise<{ mime: DocumentMimeType; size: number }> {
+  let mime: DocumentMimeType | null;
+  let size: number;
+  try {
+    mime = sniffDocumentType(await files.readHead(sourceUri, DOCUMENT_SNIFF_BYTES));
+    size = files.sizeOf(sourceUri);
+  } catch (e) {
+    files.discardSource(sourceUri);
+    throw new DocumentImportError('COPY_FAILED', e);
+  }
+  const reject = (code: DocumentImportErrorCode) => {
+    files.discardSource(sourceUri);
+    return new DocumentImportError(code);
+  };
+  if (size <= 0) throw reject('EMPTY');
+  if (!mime) throw reject('UNSUPPORTED');
+  if (size > MAX_DOCUMENT_BYTES) throw reject('TOO_LARGE');
+  const free = files.availableBytes();
+  if (free !== null && size + DOCUMENT_STORAGE_RESERVE > free) throw reject('NO_SPACE');
+  return { mime, size };
 }
 
 export interface TripDocumentView extends TripDocument {
@@ -59,6 +125,48 @@ export class DocumentService {
     return this.repo.listForTrip(tripId).map((d) => this.view(d));
   }
 
+  /** The contents of one folder (null = top level) of a trip. */
+  browse(tripId: number, folderId: number | null): FolderListing {
+    const folder = folderId === null ? null : this.requireFolder(tripId, folderId);
+    const path: DocumentFolder[] = [];
+    for (let p = folder?.parentId ?? null; p !== null; ) {
+      const f = this.requireFolder(tripId, p);
+      path.unshift(f);
+      p = f.parentId;
+    }
+    return {
+      folder: folder ? this.folderView(folder) : null,
+      path,
+      folders: this.repo.listFolders(tripId, folderId).map((f) => this.folderView(f)),
+      documents: this.repo.listInFolder(tripId, folderId).map((d) => this.view(d)),
+      canCreateFolder: folder === null || folder.parentId === null,
+    };
+  }
+
+  /** Creates a folder at the top level or inside a top-level folder (two levels). */
+  createFolder(tripId: number, parentId: number | null, name: string): number {
+    const n = folderName(name);
+    if (!n) throw new FolderError('NAME_EMPTY');
+    if (parentId !== null && this.requireFolder(tripId, parentId).parentId !== null) throw new FolderError('TOO_DEEP');
+    this.assertNameFree(tripId, parentId, n, null);
+    return this.uow.run(() => this.repo.addFolder(tripId, parentId, n, this.clock.now()));
+  }
+
+  renameFolder(tripId: number, id: number, name: string): void {
+    const f = this.requireFolder(tripId, id);
+    const n = folderName(name);
+    if (!n) throw new FolderError('NAME_EMPTY');
+    this.assertNameFree(tripId, f.parentId, n, id);
+    this.repo.renameFolder(id, n);
+  }
+
+  /** Deletes a folder with everything inside it (rows atomically, then the files). */
+  deleteFolder(tripId: number, id: number): void {
+    this.requireFolder(tripId, id);
+    const files = this.uow.run(() => this.repo.removeFolder(id));
+    this.deleteFiles(files);
+  }
+
   get(tripId: number, id: number): TripDocumentView | undefined {
     const d = this.repo.get(id);
     return d && d.tripId === tripId ? this.view(d) : undefined;
@@ -76,25 +184,16 @@ export class DocumentService {
    * Imports a picked/captured temporary file into the trip. The type comes from the file content;
    * unsupported, empty or oversized files and a full disk are rejected before anything is stored.
    */
-  async importFile(tripId: number, sourceUri: string, originalName: string, displayName?: string): Promise<number> {
-    let mime: DocumentMimeType | null;
-    let size: number;
-    try {
-      mime = sniffDocumentType(await this.store.readHead(sourceUri, DOCUMENT_SNIFF_BYTES));
-      size = this.store.sizeOf(sourceUri);
-    } catch (e) {
-      this.store.discardSource(sourceUri);
-      throw new DocumentImportError('COPY_FAILED', e);
+  async importFile(tripId: number, sourceUri: string, originalName: string, displayName?: string, folderId: number | null = null): Promise<number> {
+    if (folderId !== null) {
+      try {
+        this.requireFolder(tripId, folderId);
+      } catch (e) {
+        this.store.discardSource(sourceUri);
+        throw e;
+      }
     }
-    const reject = (code: DocumentImportErrorCode) => {
-      this.store.discardSource(sourceUri);
-      return new DocumentImportError(code);
-    };
-    if (size <= 0) throw reject('EMPTY');
-    if (!mime) throw reject('UNSUPPORTED');
-    if (size > MAX_DOCUMENT_BYTES) throw reject('TOO_LARGE');
-    const free = this.store.availableBytes();
-    if (free !== null && size + DOCUMENT_STORAGE_RESERVE > free) throw reject('NO_SPACE');
+    const { mime, size } = await inspectImport(this.store, sourceUri);
 
     let fileName: string;
     try {
@@ -108,7 +207,7 @@ export class DocumentService {
     const name = (displayName !== undefined ? normalizeDocumentName(displayName) : null) ?? displayNameFromFileName(original) ?? original;
     try {
       return this.uow.run(() =>
-        this.repo.add({ tripId, fileName, originalName: original, displayName: name, mimeType: mime, sizeBytes: size, createdAt: this.clock.now() }),
+        this.repo.add({ tripId, fileName, originalName: original, displayName: name, mimeType: mime, sizeBytes: size, createdAt: this.clock.now(), folderId }),
       );
     } catch (e) {
       this.store.remove(fileName);
@@ -191,6 +290,23 @@ export class DocumentService {
     // Trip isolation: a document is only reachable through its own trip.
     if (!d || d.tripId !== tripId) throw new Error(`Document ${id} not found in trip ${tripId}`);
     return d;
+  }
+
+  private requireFolder(tripId: number, id: number): DocumentFolder {
+    const f = this.repo.getFolder(id);
+    // Trip isolation, as for documents.
+    if (!f || f.tripId !== tripId) throw new Error(`Folder ${id} not found in trip ${tripId}`);
+    return f;
+  }
+
+  private assertNameFree(tripId: number, parentId: number | null, name: string, exceptId: number | null): void {
+    const key = name.toLocaleLowerCase();
+    if (this.repo.listFolders(tripId, parentId).some((f) => f.id !== exceptId && f.name.toLocaleLowerCase() === key)) throw new FolderError('NAME_TAKEN');
+  }
+
+  private folderView(f: DocumentFolder): FolderView {
+    const c = this.repo.folderContents(f.id);
+    return { ...f, documentCount: c.documents, folderCount: c.folders, canHaveSubfolders: f.parentId === null };
   }
 
   private view(d: TripDocument): TripDocumentView {

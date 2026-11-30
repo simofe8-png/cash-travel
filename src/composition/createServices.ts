@@ -62,7 +62,11 @@ export function createServices(db: SqlDatabase, clock: Clock, platform: Platform
   cardCostService.installRuleSet(BUNDLED_CARD_RULE_SET);
   const transactionService = new TransactionService(ledger, uow);
   const receiptRepo = new SqliteReceiptRepository(db);
-  const receiptService = new ReceiptService(receiptRepo, platform.receiptStore, platform.receiptCamera, uow, clock);
+  const receiptService = new ReceiptService(receiptRepo, platform.receiptStore, platform.receiptCamera, uow, clock, {
+    inspector: platform.documentStore,
+    source: platform.documentSource,
+    renderer: platform.documentRenderer,
+  });
   // Deleting an action also deletes its receipt photo (privacy); runs after the delete commits.
   transactionService.addDeleteHook((id) => receiptService.remove(id));
   const reportingService = new ReportingService(trips, ledger, new SqliteReportingQueries(db), fxRateService, cardCostService, clock);

@@ -1,7 +1,7 @@
 /** App-private receipt photo storage. File names are bare (no paths). */
 export interface ReceiptStore {
-  /** Copies a captured temporary image into private storage; returns the new file name. */
-  importFrom(tempUri: string): Promise<string>;
+  /** Copies a captured/picked temporary file into private storage; returns the new file name. */
+  importFrom(tempUri: string, extension?: string): Promise<string>;
   /** Deletes a stored file; missing files are ignored. */
   remove(fileName: string): void;
   /** Displayable URI of a stored file. */

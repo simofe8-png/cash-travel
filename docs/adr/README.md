@@ -23,3 +23,5 @@ Expected early ADRs include money/decimal representation, SQLite schema/migratio
 | 0012 | Whole-trip deletion |
 | 0013 | Trip documents: import, private storage, in-app viewer (approved scope extension) |
 | 0014 | Optional last four card digits on card expenses (owner request) |
+| 0015 | Receipt import from a file (PDF/JPG/PNG/HEIC) next to camera capture |
+| 0016 | Folders and sub-folders in trip documents; Documents-tab "+" add menu |

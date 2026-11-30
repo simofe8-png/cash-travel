@@ -3,7 +3,7 @@ import * as ImagePicker from 'expo-image-picker';
 
 import type { ReceiptCamera, ReceiptStore } from '../../application/ports/ReceiptStore';
 
-const SAFE_NAME = /^r-[a-z0-9-]+\.jpg$/;
+const SAFE_NAME = /^r-[a-z0-9-]+\.(jpg|png|heic|pdf)$/;
 
 /** Receipt photos in the app-private document directory (never shared storage). */
 export class ExpoReceiptStore implements ReceiptStore {
@@ -18,13 +18,13 @@ export class ExpoReceiptStore implements ReceiptStore {
     return new File(this.dir, name);
   }
 
-  async importFrom(tempUri: string): Promise<string> {
+  async importFrom(tempUri: string, extension = 'jpg'): Promise<string> {
     this.ensureDir();
-    const name = `r-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}.jpg`;
+    const name = `r-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}.${extension}`;
     const source = new File(tempUri);
     await source.copy(this.file(name));
     try {
-      // The camera's temporary copy lives in the cache; remove it once safely copied.
+      // The camera's/picker's temporary copy lives in the cache; remove it once safely copied.
       source.delete();
     } catch {
       // Cache files are cleaned by the OS anyway.

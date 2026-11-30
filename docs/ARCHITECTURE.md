@@ -29,7 +29,7 @@ Domain must not depend on a vendor response schema. FX and card-rule sources use
 All core user actions operate locally. Network is an enhancement for reference rates/rule updates, not a prerequisite for financial entry. Cache externally sourced reference data with provenance/timestamps.
 
 ## Files
-Receipt photos and trip documents live in app-private storage and are referenced by the DB (ADR-0008, ADR-0013). PDF export is generated locally and leaves private storage only through explicit Android share/save action.
+Receipt files (camera photos or imported PDF/images, ADR-0015) and trip documents (in folders, ADR-0016) live in app-private storage and are referenced by the DB (ADR-0008, ADR-0013). PDF export is generated locally and leaves private storage only through explicit Android share/save action.
 
 ## State
 UI state may cache derived data for responsiveness, but caches are rebuildable and never authoritative. Ledger/database remain source of truth.

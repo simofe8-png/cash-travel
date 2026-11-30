@@ -1,4 +1,4 @@
-import { Redirect, Tabs, router } from 'expo-router';
+import { Redirect, Tabs, router, usePathname } from 'expo-router';
 import { Pressable, StyleSheet, Text, View, type ColorValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -25,6 +25,30 @@ const label = (text: string) =>
     );
   };
 
+/**
+ * The centre "+": adds an action everywhere except on the Documents tab, where it opens that screen's add menu
+ * (new folder / import / capture, ADR-0016) through a fresh `add` route parameter.
+ */
+/** Every press must change the parameter, even twice within one millisecond. */
+let addRequests = 0;
+
+function PlusButton() {
+  const pathname = usePathname();
+  const onDocuments = pathname === '/documents';
+  return (
+    <View style={styles.plusWrap}>
+      <Pressable
+        testID="tab-add"
+        accessibilityRole="button"
+        accessibilityLabel={onDocuments ? 'הוספה למסמכים' : he.tabs.add}
+        onPress={() => (onDocuments ? router.setParams({ add: String(++addRequests) }) : router.push('/add'))}
+        style={({ pressed }) => [styles.plus, pressed && { opacity: 0.8 }]}>
+        <Icon name="plus" color={colors.primaryInk} size={34} />
+      </Pressable>
+    </View>
+  );
+}
+
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
   const hasTrip = useQuery((s) => s.tripService.currentTrip() !== undefined);
@@ -43,18 +67,7 @@ export default function TabsLayout() {
         name="plus"
         options={{
           title: he.tabs.add,
-          tabBarButton: () => (
-            <View style={styles.plusWrap}>
-              <Pressable
-                testID="tab-add"
-                accessibilityRole="button"
-                accessibilityLabel={he.tabs.add}
-                onPress={() => router.push('/add')}
-                style={({ pressed }) => [styles.plus, pressed && { opacity: 0.8 }]}>
-                <Icon name="plus" color={colors.primaryInk} size={34} />
-              </Pressable>
-            </View>
-          ),
+          tabBarButton: () => <PlusButton />,
         }}
       />
       <Tabs.Screen name="documents" options={{ title: he.tabs.documents, tabBarIcon: icon('file-document-multiple-outline', 'file-document-multiple'), tabBarLabel: label(he.tabs.documents) }} />

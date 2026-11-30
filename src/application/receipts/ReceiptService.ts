@@ -1,10 +1,27 @@
+import { DOCUMENT_EXTENSION, isImageDocument, type DocumentMimeType } from '../../domain/document';
+import { inspectImport, type ImportInspector, type ViewerContent } from '../documents/DocumentService';
 import type { Clock } from '../ports/Clock';
+import type { DocumentRenderer, DocumentSource, RenderedPage } from '../ports/DocumentStore';
 import type { ReceiptRepository } from '../ports/ReceiptRepository';
 import type { ReceiptCamera, ReceiptStore } from '../ports/ReceiptStore';
 import type { UnitOfWork } from '../ports/UnitOfWork';
 
 /** Files without a DB reference younger than this are left alone (an attach may be in progress). */
 export const ORPHAN_GRACE_MS = 60 * 60 * 1000;
+
+export interface ReceiptView {
+  readonly uri: string;
+  readonly mimeType: DocumentMimeType;
+  /** JPEG/PNG show directly as an image; PDF and HEIC need the document renderer. */
+  readonly displayableImage: boolean;
+}
+
+/** Picking a file for a receipt (shares the document picker/renderer; ADR-0015). */
+export interface ReceiptFileAdapters {
+  readonly inspector: ImportInspector;
+  readonly source: DocumentSource;
+  readonly renderer: DocumentRenderer;
+}
 
 export interface CleanupReport {
   readonly orphanFilesDeleted: number;
@@ -25,22 +42,58 @@ export class ReceiptService {
     private readonly camera: ReceiptCamera,
     private readonly uow: UnitOfWork,
     private readonly clock: Clock,
+    private readonly files: ReceiptFileAdapters,
   ) {}
 
   capture(): ReturnType<ReceiptCamera['capture']> {
     return this.camera.capture();
   }
 
-  uriFor(transactionId: number): string | null {
-    const f = this.repo.fileFor(transactionId);
-    return f && this.store.exists(f) ? this.store.uriOf(f) : null;
+  /** System file picker (PDF/JPG/PNG/HEIC); the picked file is a temporary copy until attached. */
+  pickFile(): ReturnType<DocumentSource['pickFile']> {
+    return this.files.source.pickFile();
   }
 
-  async attach(transactionId: number, tempUri: string): Promise<void> {
-    const fileName = await this.store.importFrom(tempUri);
+  /** Validates a picked file by content before it is kept (rejected files are discarded); returns its type. */
+  async inspect(tempUri: string): Promise<DocumentMimeType> {
+    return (await inspectImport(this.files.inspector, tempUri)).mime;
+  }
+
+  uriFor(transactionId: number): string | null {
+    return this.receipt(transactionId)?.uri ?? null;
+  }
+
+  receipt(transactionId: number): ReceiptView | null {
+    const r = this.repo.get(transactionId);
+    if (!r || !this.store.exists(r.fileName)) return null;
+    return { uri: this.store.uriOf(r.fileName), mimeType: r.mimeType, displayableImage: r.mimeType === 'image/jpeg' || r.mimeType === 'image/png' };
+  }
+
+  viewerAvailable(): boolean {
+    return this.files.renderer.isAvailable();
+  }
+
+  /** Viewer content for a PDF/HEIC receipt (rendered by the document renderer, cached under the file name). */
+  async openForViewing(transactionId: number, imageMaxPx: number): Promise<ViewerContent | 'missing'> {
+    const r = this.repo.get(transactionId);
+    if (!r || !this.store.exists(r.fileName)) return 'missing';
+    const uri = this.store.uriOf(r.fileName);
+    if (isImageDocument(r.mimeType)) return { kind: 'image', page: await this.files.renderer.renderImage(uri, r.fileName, imageMaxPx) };
+    return { kind: 'pdf', pages: await this.files.renderer.pdfPageSizes(uri) };
+  }
+
+  renderPdfPage(transactionId: number, page: number, widthPx: number): Promise<RenderedPage> {
+    const r = this.repo.get(transactionId);
+    if (!r) throw new Error(`Transaction ${transactionId} has no receipt`);
+    return this.files.renderer.renderPdfPage(this.store.uriOf(r.fileName), r.fileName, page, widthPx);
+  }
+
+  /** Attaches a camera photo (JPEG) or an inspected picked file of the given type. */
+  async attach(transactionId: number, tempUri: string, mimeType: DocumentMimeType = 'image/jpeg'): Promise<void> {
+    const fileName = await this.store.importFrom(tempUri, DOCUMENT_EXTENSION[mimeType]);
     let previous: string | null;
     try {
-      previous = this.uow.run(() => this.repo.set(transactionId, fileName, this.clock.now()));
+      previous = this.uow.run(() => this.repo.set(transactionId, fileName, mimeType, this.clock.now()));
     } catch (e) {
       this.store.remove(fileName);
       throw e;

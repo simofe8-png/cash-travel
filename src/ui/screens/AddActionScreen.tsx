@@ -2,12 +2,14 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Alert, Image, Pressable, StyleSheet, View } from 'react-native';
 
+import type { DocumentMimeType } from '../../domain/document';
 import type { ExpensePayment, Occurrence, StoredTransaction, TransactionType } from '../../domain/ledger';
 import { exchangeRateView } from '../../domain/fx';
 import { money, parseAmount, type Money } from '../../domain/money';
 import { localTimeOf, occurrenceAtLocal } from '../../domain/time';
 import { useApp, useQuery } from '../AppContext';
 import { AmountInput, CurrencyButton, CurrencyPicker, DateField } from '../components/pickers';
+import { alertReceiptImportError } from '../components/ReceiptSection';
 import { AppText, Banner, Button, Card, Field, Icon, Row, Screen, type IconName } from '../components/primitives';
 import { formatMoney, formatRate, plainAmount, readCardLast4 } from '../format';
 import { categoryLabel, he } from '../i18n/he';
@@ -211,8 +213,9 @@ export function AddActionScreen() {
   const [otherCurrency, setOtherCurrency] = useState(pre?.otherCurrency ?? (ctx?.trip.reportingCurrency === startCurrency ? 'USD' : (ctx?.trip.reportingCurrency ?? 'ILS')));
   // ATM
   const [feeText, setFeeText] = useState(pre?.feeText ?? '');
-  // Receipt captured before saving; attached right after the action is saved.
-  const [receiptUri, setReceiptUri] = useState<string | null>(null);
+  // Receipt captured or picked before saving (temporary copy); attached right after the action is saved.
+  const [receipt, setReceipt] = useState<{ uri: string; mime: DocumentMimeType; name: string } | null>(null);
+  const [receiptBusy, setReceiptBusy] = useState(false);
   const [atmCard, setAtmCard] = useState<number | null>(pre?.atmCard !== undefined ? pre.atmCard : ctx?.defaults.payment.method === 'CARD' ? ctx.defaults.payment.cardId : null);
 
   const editing = editId !== null && pre !== null;
@@ -245,7 +248,21 @@ export function AddActionScreen() {
   async function captureReceipt() {
     const r = await services.receiptService.capture();
     if (r.status === 'denied') Alert.alert('אין גישה למצלמה', 'כדי לצלם קבלה צריך לאשר גישה למצלמה. אפשר לאשר בהגדרות המכשיר.');
-    if (r.status === 'captured') setReceiptUri(r.uri);
+    if (r.status === 'captured') setReceipt({ uri: r.uri, mime: 'image/jpeg', name: '' });
+  }
+
+  async function importReceipt() {
+    setReceiptBusy(true);
+    try {
+      const r = await services.receiptService.pickFile();
+      if (r.status !== 'picked') return;
+      const mime = await services.receiptService.inspect(r.uri);
+      setReceipt({ uri: r.uri, mime, name: r.name });
+    } catch (e) {
+      alertReceiptImportError(e);
+    } finally {
+      setReceiptBusy(false);
+    }
   }
 
   function save() {
@@ -293,8 +310,8 @@ export function AddActionScreen() {
         if (errs.length) return setErrors(errs);
         if (diff && diff.minor !== 0) services.reconciliationService.reconcile({ tripId, counted: counted.value!, note });
       }
-      if (newId !== null && receiptUri) {
-        services.receiptService.attach(newId, receiptUri).then(notifyChanged, () => Alert.alert('הפעולה נשמרה', 'אבל הקבלה לא נשמרה. אפשר לצלם שוב מפרטי הפעולה.'));
+      if (newId !== null && receipt) {
+        services.receiptService.attach(newId, receipt.uri, receipt.mime).then(notifyChanged, () => Alert.alert('הפעולה נשמרה', 'אבל הקבלה לא נשמרה. אפשר לצרף אותה שוב מפרטי הפעולה.'));
       }
       notifyChanged();
       if (router.canGoBack()) router.back();
@@ -490,8 +507,19 @@ export function AddActionScreen() {
           <Field label="הערה" value={note} onChangeText={setNote} maxLength={500} multiline testID="add-note" />
           {!editing ? (
             <View style={{ gap: space.xs }}>
-              <Button compact tone="soft" icon="camera-outline" label={receiptUri ? 'החלפת הקבלה' : 'הוספת קבלה (צילום)'} onPress={captureReceipt} testID="add-receipt" />
-              {receiptUri ? <Image source={{ uri: receiptUri }} style={{ width: '100%', height: 140, borderRadius: radius.sm }} resizeMode="cover" testID="add-receipt-thumb" /> : null}
+              <Button compact tone="soft" icon="camera-outline" label={receipt ? 'החלפת הקבלה (צילום)' : 'הוספת קבלה (צילום)'} onPress={captureReceipt} disabled={receiptBusy} testID="add-receipt" />
+              <Button compact tone="soft" icon="file-upload-outline" label={receipt ? 'החלפת הקבלה בקובץ' : 'ייבוא קבלה מקובץ'} onPress={importReceipt} busy={receiptBusy} disabled={receiptBusy} testID="add-receipt-import" />
+              {receipt && (receipt.mime === 'image/jpeg' || receipt.mime === 'image/png') ? (
+                <Image source={{ uri: receipt.uri }} style={{ width: '100%', height: 140, borderRadius: radius.sm }} resizeMode="cover" testID="add-receipt-thumb" />
+              ) : null}
+              {receipt && receipt.mime !== 'image/jpeg' && receipt.mime !== 'image/png' ? (
+                <View style={styles.receiptFile} testID="add-receipt-file">
+                  <Icon name={receipt.mime === 'application/pdf' ? 'file-pdf-box' : 'file-image-outline'} color={receipt.mime === 'application/pdf' ? colors.danger : colors.primary} />
+                  <AppText style={styles.flex} numberOfLines={1}>
+                    {receipt.name || (receipt.mime === 'application/pdf' ? 'קובץ PDF' : 'תמונת HEIC')}
+                  </AppText>
+                </View>
+              ) : null}
             </View>
           ) : null}
           {mode === 'EXPENSE' && payment.method === 'CARD' ? (
@@ -586,4 +614,5 @@ const styles = StyleSheet.create({
   equivalentRate: { alignItems: 'flex-end', flexShrink: 1 },
   collapse: { flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: 44 },
   moreActions: { alignItems: 'flex-start' },
+  receiptFile: { flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.sm, borderRadius: radius.sm, backgroundColor: colors.surfaceMuted },
 });

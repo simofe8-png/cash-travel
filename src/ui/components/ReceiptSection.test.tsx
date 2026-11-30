@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, waitFor } from 'expo-router/testing-library';
 import { Alert } from 'react-native';
 
 import { money } from '../../domain/money';
+import { SAMPLE } from '../../testing/FakeDocuments';
 import { testServices } from '../../testing/services';
 import { openApp } from '../../testing/ui';
 
@@ -61,5 +62,35 @@ describe('Receipt UI', () => {
     const newId = mockServices.journalService.recent(tripId, 1)[0]!.id;
     await waitFor(() => expect(mockServices.receiptService.uriFor(newId)).not.toBeNull());
     expect(mockServices.journalService.recent(tripId, 1)[0]!.hasReceipt).toBe(true);
+  });
+
+  it('Add Action: a PDF receipt picked from the phone is attached to the new action', async () => {
+    mockServices.documentSource.nextPick = { data: SAMPLE.pdf, name: 'Taxi receipt.pdf' };
+    await openApp('/add');
+    await act(async () => fireEvent.changeText(screen.getByTestId('expense-amount'), '50'));
+    await press('category-FOOD');
+    await press('add-advanced');
+    await press('add-receipt-import');
+    await waitFor(() => expect(screen.getByTestId('add-receipt-file')).toHaveTextContent(/Taxi receipt.pdf/));
+    await press('add-save');
+    const newId = mockServices.journalService.recent(tripId, 1)[0]!.id;
+    await waitFor(() => expect(mockServices.receiptService.receipt(newId)).toMatchObject({ mimeType: 'application/pdf' }));
+  });
+
+  it('Action Details: import a PDF receipt, open it in the viewer; an unsupported file is refused', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    mockServices.documentSource.nextPick = { data: new TextEncoder().encode('not a receipt'), name: 'notes.pdf' };
+    await openApp(`/action/${tx}`);
+    await press('receipt-import');
+    expect(alert).toHaveBeenCalledWith('סוג הקובץ אינו נתמך', expect.any(String));
+    expect(mockServices.receiptStore.files.size).toBe(0);
+
+    mockServices.documentSource.nextPick = { data: SAMPLE.pdf, name: 'Hotel.pdf' };
+    await press('receipt-import');
+    await waitFor(() => expect(screen.getByTestId('receipt-thumb')).toHaveTextContent(/PDF/));
+    await press('receipt-thumb');
+    await waitFor(() => expect(screen.getByTestId('document-viewer')).toBeTruthy());
+    expect(screen.queryByTestId('document-viewer-share')).toBeNull();
+    alert.mockRestore();
   });
 });

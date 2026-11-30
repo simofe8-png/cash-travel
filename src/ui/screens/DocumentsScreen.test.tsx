@@ -166,4 +166,71 @@ describe('Document viewer', () => {
     expect(alert).toHaveBeenCalledWith('הקובץ לא נמצא', expect.any(String));
     expect(screen.queryByTestId('document-viewer')).toBeNull();
   });
+
+  it('folders: the blue + on Documents creates a folder and a sub-folder; files are imported into the open folder', async () => {
+    const r = await openApp('/documents');
+    await press('tab-add');
+    expect(screen.getByTestId('documents-add-menu')).toBeTruthy();
+    expect(r.getPathname()).toBe('/documents'); // not the Add Action screen
+    await press('documents-add-folder');
+    await act(async () => fireEvent.changeText(screen.getByTestId('folder-name-input'), 'טיסות'));
+    await press('folder-name-save');
+    const flights = mockServices.documentService.browse(tripId, null).folders[0]!.id;
+    await waitFor(() => expect(screen.getByTestId(`folder-${flights}`)).toBeTruthy());
+
+    await press(`folder-${flights}`);
+    expect(screen.getByTestId('documents-folder-title')).toHaveTextContent('טיסות');
+    await press('tab-add');
+    await press('documents-add-folder');
+    await act(async () => fireEvent.changeText(screen.getByTestId('folder-name-input'), 'הלוך'));
+    await press('folder-name-save');
+    const outbound = mockServices.documentService.browse(tripId, flights).folders[0]!.id;
+    await press(`folder-${outbound}`);
+    expect(screen.getByText('התיקייה ריקה')).toBeTruthy();
+
+    // Third level is not offered; import/capture are.
+    await press('tab-add');
+    expect(screen.queryByTestId('documents-add-folder')).toBeNull();
+    await press('documents-add-import');
+    await waitFor(() => expect(screen.getByText('Boarding pass')).toBeTruthy());
+    expect(mockServices.documentService.browse(tripId, outbound).documents).toHaveLength(1);
+
+    await press('documents-up');
+    await press('documents-up');
+    expect(screen.queryByTestId('documents-folder-title')).toBeNull();
+    expect(screen.getByTestId(`folder-${flights}`)).toHaveTextContent(/מסמך אחד · תיקייה אחת/);
+  });
+
+  it('on other tabs the + still opens Add Action', async () => {
+    const r = await openApp('/');
+    await press('tab-add');
+    await waitFor(() => expect(r.getPathname()).toBe('/add'));
+  });
+
+  it('rename a folder; delete it with everything inside after confirmation', async () => {
+    const ds = mockServices.documentService;
+    const f = ds.createFolder(tripId, null, 'Hotels');
+    const sub = ds.createFolder(tripId, f, 'Rome');
+    await ds.importFile(tripId, mockServices.documentStore.addSource('file:///cache/x', SAMPLE.pdf), 'Booking.pdf', undefined, sub);
+    await openApp('/documents');
+
+    await press(`folder-more-${f}`);
+    await press('folder-action-rename');
+    await act(async () => fireEvent.changeText(screen.getByTestId('folder-name-input'), 'מלונות'));
+    await press('folder-name-save');
+    await waitFor(() => expect(screen.getByTestId(`folder-${f}`)).toHaveTextContent(/מלונות/));
+
+    let message = '';
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation((_t, m, b) => {
+      message = m ?? '';
+      b?.find((x) => x.style === 'destructive')?.onPress?.();
+    });
+    await press(`folder-more-${f}`);
+    await press('folder-action-delete');
+    expect(message).toContain('מסמך אחד · תיקייה אחת');
+    await waitFor(() => expect(screen.queryByTestId(`folder-${f}`)).toBeNull());
+    expect(ds.list(tripId)).toEqual([]);
+    expect(mockServices.documentStore.files.size).toBe(0);
+    alert.mockRestore();
+  });
 });

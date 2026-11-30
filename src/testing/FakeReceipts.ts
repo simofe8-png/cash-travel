@@ -7,12 +7,12 @@ export class FakeReceiptStore implements ReceiptStore {
   failNextImport = false;
   constructor(public nowMs = () => Date.parse('2026-11-03T05:00:00.000Z')) {}
 
-  async importFrom(tempUri: string): Promise<string> {
+  async importFrom(tempUri: string, extension = 'jpg'): Promise<string> {
     if (this.failNextImport) {
       this.failNextImport = false;
       throw new Error('copy failed');
     }
-    const name = `r-test-${++this.n}.jpg`;
+    const name = `r-test-${++this.n}.${extension}`;
     this.files.set(name, { from: tempUri, modifiedMs: this.nowMs() });
     return name;
   }

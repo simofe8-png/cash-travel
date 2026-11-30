@@ -52,6 +52,7 @@ describe('core schema (migration 0001)', () => {
       'cards',
       'cash_wallets',
       'categories',
+      'document_folders',
       'fx_rates',
       'ledger_entries',
       'receipts',

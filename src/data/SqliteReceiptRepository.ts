@@ -1,5 +1,6 @@
-import type { ReceiptRepository } from '../application/ports/ReceiptRepository';
+import type { ReceiptRepository, StoredReceipt } from '../application/ports/ReceiptRepository';
 import type { SqlDatabase } from '../application/ports/SqlDatabase';
+import type { DocumentMimeType } from '../domain/document';
 
 /** Receipt references. Receipts are not financial records (no ledger effect). */
 export class SqliteReceiptRepository implements ReceiptRepository {
@@ -9,12 +10,17 @@ export class SqliteReceiptRepository implements ReceiptRepository {
     return this.db.get<{ file_name: string }>('SELECT file_name FROM receipts WHERE transaction_id = ?', [transactionId])?.file_name ?? null;
   }
 
-  set(transactionId: number, fileName: string, now: string): string | null {
+  get(transactionId: number): StoredReceipt | null {
+    const r = this.db.get<{ file_name: string; mime_type: string }>('SELECT file_name, mime_type FROM receipts WHERE transaction_id = ?', [transactionId]);
+    return r ? { fileName: r.file_name, mimeType: r.mime_type as DocumentMimeType } : null;
+  }
+
+  set(transactionId: number, fileName: string, mimeType: DocumentMimeType, now: string): string | null {
     const previous = this.fileFor(transactionId);
     this.db.run(
-      `INSERT INTO receipts (transaction_id, file_name, created_at) VALUES (?, ?, ?)
-       ON CONFLICT(transaction_id) DO UPDATE SET file_name = excluded.file_name, created_at = excluded.created_at`,
-      [transactionId, fileName, now],
+      `INSERT INTO receipts (transaction_id, file_name, mime_type, created_at) VALUES (?, ?, ?, ?)
+       ON CONFLICT(transaction_id) DO UPDATE SET file_name = excluded.file_name, mime_type = excluded.mime_type, created_at = excluded.created_at`,
+      [transactionId, fileName, mimeType, now],
     );
     return previous;
   }

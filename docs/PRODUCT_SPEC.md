@@ -36,7 +36,7 @@ Category tile → Journal filtered to category → Action Details.
 Newest first, grouped by `occurred_at` day. Daily totals count EXPENSE transactions only. Search textual description/place/note. Filters: category, transaction type, payment method. No separate search screen and no advanced sort system in V1.
 
 ## Receipts and location
-Receipt support is simple photo capture/preview/replace/delete in app-private storage. No OCR, PDF receipt import, or parsing. Trip documents are a separate, approved feature (below). Place is optional plain text. No GPS/location permission/maps/tracking.
+Receipt support is simple photo capture/preview/replace/delete in app-private storage, plus (ADR-0015, 2026-11-30) import of a receipt file (PDF/JPG/PNG/HEIC) from the phone. No OCR or parsing. Trip documents are a separate, approved feature (below). Place is optional plain text. No GPS/location permission/maps/tracking.
 
 ## Credit cards
 Minimal setup: issuer/company such as Isracard, MAX, CAL, Other. Ask one additional classification only when materially required for correct rules; allow “unknown”. Never request full card number, CVV, expiry, or last four digits merely for identification. **Approved extension (2026-11-30, ADR-0014):** a card expense may carry the optional last four digits of the card used, typed per expense, so the traveler can match it against the card statement.
@@ -62,7 +62,7 @@ Do not block a cash expense that makes a wallet negative. Show the negative bala
 One professional trip-summary PDF. Android share/save UI lets the user choose Drive, Files, WhatsApp, email, etc. No direct Drive integration. No CSV/Excel. PDF is a report, not a restorable database backup. Receipt photos are not embedded by default.
 
 ## Trip documents (approved extension, ADR-0013)
-Per-trip documents (tickets, bookings, insurance, passport copies): import PDF/JPG/PNG/HEIC from the phone or capture with the camera; files are copied into app-private storage and listed with type, name, date and actions; full-screen offline viewer with pinch-to-zoom, zoom out and natural scrolling; rename, share via the Android share sheet, delete with confirmation. Deleting a trip deletes its documents. No OCR, parsing, cloud storage or background processing. Documents are not financial records.
+Per-trip documents (tickets, bookings, insurance, passport copies): import PDF/JPG/PNG/HEIC from the phone or capture with the camera; files are copied into app-private storage and listed with type, name, date and actions; full-screen offline viewer with pinch-to-zoom, zoom out and natural scrolling; rename, share via the Android share sheet, delete with confirmation. Deleting a trip deletes its documents. Folders and sub-folders (two levels; ADR-0016): created from the blue "+" on the Documents tab, renamed, deleted with their contents after confirmation; import/capture files into the open folder. No OCR, parsing, cloud storage or background processing. Documents are not financial records.
 
 ## Explicitly out of V1
 Account/backend/cloud sync; GPS/maps; OCR/document parsing; budget; generic income; refunds; dedicated split-payment flow; favorite/template/recurring/duplicate actions; direct Drive integration; Excel/CSV export.

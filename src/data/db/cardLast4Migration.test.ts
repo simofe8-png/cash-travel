@@ -26,7 +26,7 @@ describe('migration 0004 card_last4', () => {
   it('upgrades a v3 database without touching existing rows', () => {
     const db = v3WithExpense();
     const before = db.all('SELECT * FROM transactions');
-    expect(migrate(db, MIGRATIONS, () => T).applied).toEqual([4]);
+    expect(migrate(db, MIGRATIONS.slice(0, 4), () => T).applied).toEqual([4]);
     expect(db.all('SELECT * FROM transactions')).toEqual(before.map((r) => ({ ...(r as object), card_last4: null })));
     expect(db.all('PRAGMA foreign_key_check')).toEqual([]);
   });

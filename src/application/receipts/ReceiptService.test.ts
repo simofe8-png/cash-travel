@@ -1,4 +1,5 @@
 import { money } from '../../domain/money';
+import { SAMPLE } from '../../testing/FakeDocuments';
 import { testServices } from '../../testing/services';
 import { ORPHAN_GRACE_MS } from './ReceiptService';
 
@@ -93,5 +94,55 @@ describe('Receipt lifecycle', () => {
     receiptCamera.next = { status: 'denied' };
     await expect(receiptService.capture()).resolves.toEqual({ status: 'denied' });
     expect(receiptCamera.calls).toBe(1);
+  });
+});
+
+describe('Receipt import from a file (ADR-0015)', () => {
+  it('a picked PDF is checked by content, stored with its type and shown through the renderer', async () => {
+    const { receiptService, receiptStore, documentStore, documentSource, tx } = setup();
+    documentSource.nextPick = { data: SAMPLE.pdf, name: 'Hotel invoice.pdf' };
+    const r = await receiptService.pickFile();
+    if (r.status !== 'picked') throw new Error('not picked');
+    const mime = await receiptService.inspect(r.uri);
+    expect(mime).toBe('application/pdf');
+    await receiptService.attach(tx, r.uri, mime);
+
+    expect([...receiptStore.files.keys()]).toEqual(['r-test-1.pdf']);
+    expect(receiptService.receipt(tx)).toEqual({ uri: 'file:///private/receipts/r-test-1.pdf', mimeType: 'application/pdf', displayableImage: false });
+    expect(await receiptService.openForViewing(tx, 2000)).toEqual({ kind: 'pdf', pages: expect.any(Array) });
+    expect((await receiptService.renderPdfPage(tx, 0, 1000)).uri).toContain('r-test-1.pdf');
+    expect(documentStore.sources.has(r.uri)).toBe(true); // the temporary copy is left to the store/cleanup
+  });
+
+  it('PNG shows directly as an image; HEIC goes through the renderer', async () => {
+    const { receiptService, documentStore, tx } = setup();
+    const png = documentStore.addSource('file:///cache/p', SAMPLE.png);
+    await receiptService.attach(tx, png, await receiptService.inspect(png));
+    expect(receiptService.receipt(tx)).toMatchObject({ mimeType: 'image/png', displayableImage: true });
+    const heic = documentStore.addSource('file:///cache/h', SAMPLE.heic);
+    await receiptService.attach(tx, heic, await receiptService.inspect(heic));
+    expect(receiptService.receipt(tx)).toMatchObject({ mimeType: 'image/heic', displayableImage: false });
+    expect(await receiptService.openForViewing(tx, 1000)).toMatchObject({ kind: 'image' });
+  });
+
+  it('unsupported, empty or oversized files are rejected before anything is stored', async () => {
+    const { receiptService, receiptStore, documentStore, rows } = setup();
+    const text = documentStore.addSource('file:///cache/fake.pdf', new TextEncoder().encode('just text, not a PDF'));
+    await expect(receiptService.inspect(text)).rejects.toMatchObject({ code: 'UNSUPPORTED' });
+    expect(documentStore.sources.has(text)).toBe(false);
+    const empty = documentStore.addSource('file:///cache/empty', new Uint8Array());
+    await expect(receiptService.inspect(empty)).rejects.toMatchObject({ code: 'EMPTY' });
+    const big = documentStore.addSource('file:///cache/big', SAMPLE.pdf);
+    documentStore.sizeOverride = 51 * 1024 * 1024;
+    await expect(receiptService.inspect(big)).rejects.toMatchObject({ code: 'TOO_LARGE' });
+    expect(rows()).toEqual([]);
+    expect(receiptStore.files.size).toBe(0);
+  });
+
+  it('existing camera receipts keep working as JPEG', async () => {
+    const { receiptService, tx, db } = setup();
+    await receiptService.attach(tx, 'file:///cache/a.jpg');
+    expect(db.get<{ mime_type: string }>('SELECT mime_type FROM receipts')!.mime_type).toBe('image/jpeg');
+    expect(receiptService.receipt(tx)).toMatchObject({ mimeType: 'image/jpeg', displayableImage: true });
   });
 });

@@ -4,8 +4,8 @@ import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-g
 import Animated, { cancelAnimation, runOnJS, useAnimatedReaction, useAnimatedStyle, useSharedValue, withDecay, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import type { TripDocumentView, ViewerContent } from '../../application/documents/DocumentService';
-import { useApp } from '../AppContext';
+import type { ViewerContent } from '../../application/documents/DocumentService';
+import type { RenderedPage } from '../../application/ports/DocumentStore';
 import { ltr } from '../format';
 import { colors, radius, rtlRoot, space } from '../theme/tokens';
 import { bounds, clamp, clampScale, layoutPages, MAX_SCALE, MIN_SCALE, PAGE_GAP, TAP_SCALE, visiblePages, zoomAround } from '../viewer/zoom';
@@ -142,12 +142,21 @@ function ZoomablePages(props: { view: Size; pages: readonly Size[]; uriOf: (i: n
   );
 }
 
+/** What the viewer shows and how it gets rendered (a trip document or a receipt). */
+export interface ViewerSource {
+  /** Changes when another file is shown. */
+  readonly key: string;
+  readonly title: string;
+  readonly available: boolean;
+  open(imageMaxPx: number): Promise<ViewerContent | 'missing'>;
+  renderPdfPage(page: number, widthPx: number): Promise<RenderedPage>;
+}
+
 /** Full-screen, offline document viewer for PDFs and images (renders via the native module). */
-export function DocumentViewer({ tripId, doc, onClose, onShare }: { tripId: number; doc: TripDocumentView; onClose: () => void; onShare: () => void }) {
-  const { services } = useApp();
+export function DocumentViewer({ source, onClose, onShare }: { source: ViewerSource; onClose: () => void; onShare?: () => void }) {
   const insets = useSafeAreaInsets();
   const [view, setView] = useState<Size | null>(null);
-  const [available] = useState(() => services.documentService.viewerAvailable());
+  const available = source.available;
   const [state, setState] = useState<State>(available ? { status: 'loading' } : { status: 'unavailable' });
   const [rendered, setRendered] = useState<Record<number, string>>({});
   const [failedPages, setFailedPages] = useState(0);
@@ -163,8 +172,8 @@ export function DocumentViewer({ tripId, doc, onClose, onShare }: { tripId: numb
   useEffect(() => {
     if (!view || !available) return;
     let alive = true;
-    services.documentService
-      .openForViewing(tripId, doc.id, imageMaxPx(view))
+    source
+      .open(imageMaxPx(view))
       .then((c) => alive && setState(c === 'missing' ? { status: 'missing' } : { status: 'ready', content: c }))
       .catch(() => alive && setState({ status: 'error' }));
     return () => {
@@ -172,7 +181,7 @@ export function DocumentViewer({ tripId, doc, onClose, onShare }: { tripId: numb
     };
     // Re-open only for another document (the viewport size is fixed while the viewer is open).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [doc.id, view !== null]);
+  }, [source.key, view !== null]);
 
   // Lazily render the visible PDF pages and their neighbours.
   const content = state.status === 'ready' ? state.content : null;
@@ -183,13 +192,13 @@ export function DocumentViewer({ tripId, doc, onClose, onShare }: { tripId: numb
       if (rendered[i] || inflight.current.has(i)) continue;
       inflight.current.add(i);
       const page = i;
-      services.documentService
-        .renderPdfPage(tripId, doc.id, page, width)
+      source
+        .renderPdfPage(page, width)
         .then((p) => setRendered((r) => ({ ...r, [page]: p.uri })))
         .catch(() => setFailedPages((n) => n + 1))
         .finally(() => inflight.current.delete(page));
     }
-  }, [content, range, rendered, view, services, tripId, doc.id]);
+  }, [content, range, rendered, view, source]);
 
   const pages: Size[] | null = useMemo(() => (content ? (content.kind === 'pdf' ? content.pages : [content.page]) : null), [content]);
   const uriOf = useCallback((i: number) => (content?.kind === 'image' ? content.page.uri : rendered[i]), [content, rendered]);
@@ -202,9 +211,9 @@ export function DocumentViewer({ tripId, doc, onClose, onShare }: { tripId: numb
     state.status === 'missing'
       ? 'הקובץ לא נמצא במכשיר. ייתכן שנתוני האפליקציה נוקו.'
       : state.status === 'unavailable'
-        ? 'אי אפשר להציג את המסמך כאן. אפשר לשתף אותו לאפליקציה אחרת.'
+        ? `אי אפשר להציג את הקובץ כאן.${onShare ? ' אפשר לשתף אותו לאפליקציה אחרת.' : ''}`
         : state.status === 'error' || failedPages > 0
-          ? 'לא ניתן להציג את הקובץ. ייתכן שהוא פגום או מוגן בסיסמה. אפשר לשתף אותו לאפליקציה אחרת.'
+          ? `לא ניתן להציג את הקובץ. ייתכן שהוא פגום או מוגן בסיסמה.${onShare ? ' אפשר לשתף אותו לאפליקציה אחרת.' : ''}`
           : null;
 
   return (
@@ -215,11 +224,15 @@ export function DocumentViewer({ tripId, doc, onClose, onShare }: { tripId: numb
             <Icon name="close" color="#fff" size={26} />
           </Pressable>
           <AppText variant="heading" color="#fff" numberOfLines={1} style={styles.title}>
-            {doc.displayName}
+            {source.title}
           </AppText>
-          <Pressable onPress={onShare} accessibilityRole="button" accessibilityLabel="שיתוף" hitSlop={10} testID="document-viewer-share" style={styles.barButton}>
-            <Icon name="share-variant-outline" color="#fff" size={24} />
-          </Pressable>
+          {onShare ? (
+            <Pressable onPress={onShare} accessibilityRole="button" accessibilityLabel="שיתוף" hitSlop={10} testID="document-viewer-share" style={styles.barButton}>
+              <Icon name="share-variant-outline" color="#fff" size={24} />
+            </Pressable>
+          ) : (
+            <View style={styles.barButton} />
+          )}
         </View>
         <View style={styles.flex} onLayout={onLayout} testID="document-viewer">
           {view && pages && !message ? <ZoomablePages view={view} pages={pages} uriOf={uriOf} onRange={onRange} /> : null}
@@ -230,7 +243,7 @@ export function DocumentViewer({ tripId, doc, onClose, onShare }: { tripId: numb
               <AppText color="#fff" center>
                 {message}
               </AppText>
-              {state.status !== 'missing' ? <Button compact tone="soft" icon="share-variant-outline" label="שיתוף" onPress={onShare} testID="document-viewer-share-fallback" /> : null}
+              {state.status !== 'missing' && onShare ? <Button compact tone="soft" icon="share-variant-outline" label="שיתוף" onPress={onShare} testID="document-viewer-share-fallback" /> : null}
             </View>
           ) : null}
         </View>
