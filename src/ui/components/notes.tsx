@@ -52,7 +52,7 @@ export function placeLabel(n: PlacedNoteView): string {
 function NoteText({ children, size, color, lines }: { children: string; size: number; color: string; lines?: number }) {
   const [loaded] = useFonts({ AmaticSC: require('../../../assets/fonts/AmaticSC-Bold.ttf') });
   return (
-    <Text numberOfLines={lines} style={[{ color, fontSize: size, lineHeight: Math.round(size * 1.05), writingDirection: 'rtl', textAlign: 'right' }, loaded ? { fontFamily: 'AmaticSC' } : { fontWeight: '700', fontSize: Math.round(size * 0.62), lineHeight: Math.round(size * 0.85) }]}>
+    <Text numberOfLines={lines} style={[{ color, fontSize: size, lineHeight: Math.round(size * 1.05), writingDirection: 'rtl', textAlign: 'left' }, loaded ? { fontFamily: 'AmaticSC' } : { fontWeight: '700', fontSize: Math.round(size * 0.62), lineHeight: Math.round(size * 0.85) }]}>
       {children}
     </Text>
   );

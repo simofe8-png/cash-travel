@@ -169,7 +169,7 @@ export function HomeScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  walletTab: { top: -10, end: 10 },
+  walletTab: { top: 6, end: 8 },
   wallets: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   wallet: { flexGrow: 1, flexBasis: '30%', minWidth: 100, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, overflow: 'hidden', backgroundColor: colors.surface },
   walletNegative: { borderColor: colors.danger, backgroundColor: colors.dangerSoft },
