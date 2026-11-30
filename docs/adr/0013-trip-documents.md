@@ -61,3 +61,7 @@ approved exception. Still out of scope: OCR, parsing, cloud storage/sync, backgr
 `src/domain/document/document.test.ts`, `src/application/documents/DocumentService.test.ts`,
 `src/data/db/tripDocumentsMigration.test.ts`, `src/ui/viewer/zoom.test.ts`, `src/ui/screens/DocumentsScreen.test.tsx`;
 device evidence in `docs/PROJECT_STATE.md`.
+
+## Amendment (2026-11-30)
+Navigation: Documents is no longer a bottom tab; it opens from the ☰ menu with the other destinations (ADR-0017).
+Documents can also be moved between folders (ADR-0016, ADR-0017).

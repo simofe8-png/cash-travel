@@ -44,3 +44,7 @@ references are the mandatory visual contract; the written product/domain documen
 - Visual-only change: no schema, ledger, reporting-semantic or permission change. All financial tests unchanged.
 - Verified on the physical Galaxy A54 at the user's 1.3 font scale; labels were adapted (wrapping, shorter captions)
   so nothing important truncates.
+
+## Amendment (2026-11-30)
+Item 5 (bottom navigation) is superseded by ADR-0017: the bottom bar holds the ☰ menu button (right, with the current
+screen's name) and the central blue "+"; destinations open from a right-side ☰ panel with the active one highlighted.

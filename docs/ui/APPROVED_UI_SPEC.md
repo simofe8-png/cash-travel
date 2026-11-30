@@ -10,7 +10,7 @@ The **current written product/domain specifications override obsolete text or be
 
 Examples of approved later refinements that override mockup artifacts:
 - No Budget feature and no “budget remaining”. Opening money is not a budget.
-- Bottom navigation is exactly: `בית | יומן | + | סיכום | הגדרות`.
+- Bottom navigation is exactly: `בית | יומן | + | סיכום | הגדרות`. (Superseded: Documents added by ADR-0013; since 2026-11-30 the bottom bar holds only ☰ and `＋`, destinations in the ☰ panel — ADR-0017, see "Bottom navigation" below.)
 - No standalone Balances, Reports, Documents, or Credit Card screen.
 - No GPS/maps/location permission. Place is optional plain text only.
 - Receipt is a simple photo; no OCR/document system.
