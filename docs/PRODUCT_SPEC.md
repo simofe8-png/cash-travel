@@ -21,7 +21,7 @@ Bottom navigation: Home | Journal | + | Summary | Settings. Trip Setup and Actio
 
 **Approved extension (2026-10-09, ADR-0013):** an eighth screen, **Documents** (`מסמכים`), scoped to the current trip. Bottom navigation becomes Home | Journal | + | Documents | Summary | Settings.
 
-**Owner change (2026-11-30, ADR-0017):** the bottom bar keeps only the central + and a ☰ menu button (right, with the current screen's name); Home, Journal, Documents, Summary and Settings open from the ☰ panel. Documents can be moved between folders (top level, folder, sub-folder) from the document actions.
+**Owner change (2026-11-30, ADR-0017):** the bottom bar keeps only the central +; a ☰ button at the top right of each screen opens a panel with Home, Journal, Documents, Summary, Settings and trip switching ("החלפת טיול"). The document/receipt viewer has a rotate button (quarter turns, view only). Documents can be moved between folders (top level, folder, sub-folder) from the document actions.
 
 ## Fast expense flow
 Normal expense should usually be: amount → category → payment method → save. Date/time default to now. Last-used transaction currency and payment method are remembered per trip. Last-used card may be remembered. Optional place, note and receipt photo live under advanced details.

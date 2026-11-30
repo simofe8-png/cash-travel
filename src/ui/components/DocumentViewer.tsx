@@ -8,7 +8,7 @@ import type { ViewerContent } from '../../application/documents/DocumentService'
 import type { RenderedPage } from '../../application/ports/DocumentStore';
 import { ltr } from '../format';
 import { colors, radius, rtlRoot, space } from '../theme/tokens';
-import { bounds, clamp, clampScale, layoutPages, MAX_SCALE, MIN_SCALE, PAGE_GAP, TAP_SCALE, visiblePages, zoomAround } from '../viewer/zoom';
+import { bounds, clamp, clampScale, layoutPages, MAX_SCALE, MIN_SCALE, nextQuarter, PAGE_GAP, rotatedImageBox, rotatedSize, TAP_SCALE, visiblePages, zoomAround, type Quarter } from '../viewer/zoom';
 import { AppText, Button, Icon } from './primitives';
 
 type Size = { width: number; height: number };
@@ -22,9 +22,10 @@ const imageMaxPx = (view: Size) => Math.min(3072, Math.round(PixelRatio.getPixel
  * Pinch-to-zoom (1×–5×, around the fingers), one-finger pan with momentum, double tap to zoom in/out.
  * At 1× the pages scroll vertically like a normal list. Gestures and transforms run on the UI thread.
  */
-function ZoomablePages(props: { view: Size; pages: readonly Size[]; uriOf: (i: number) => string | undefined; onRange: (first: number, last: number, current: number) => void }) {
-  const { view, pages, uriOf, onRange } = props;
-  const { tops, heights, total } = useMemo(() => layoutPages(pages, view.width), [pages, view.width]);
+function ZoomablePages(props: { view: Size; pages: readonly Size[]; quarter: Quarter; uriOf: (i: number) => string | undefined; onRange: (first: number, last: number, current: number) => void }) {
+  const { view, pages, quarter, uriOf, onRange } = props;
+  const { tops, heights, total } = useMemo(() => layoutPages(pages.map((p) => rotatedSize(p, quarter)), view.width), [pages, quarter, view.width]);
+  const slotW = view.width - 2 * PAGE_GAP;
   const vw = view.width;
   const vh = view.height;
   const start = bounds(1, vw, vh, vw, total);
@@ -131,14 +132,27 @@ function ZoomablePages(props: { view: Size; pages: readonly Size[]; uriOf: (i: n
             const uri = i >= range[0] - 1 && i <= range[1] + 1 ? uriOf(i) : undefined;
             return (
               <View key={i} style={[styles.page, { top: tops[i], height: heights[i] }]} testID={`document-page-${i}`}>
-                {/* resizeMethod "scale": decode at full render resolution — the default resizes local files to the layout size, which blurs when zoomed. */}
-                {uri ? <Image source={{ uri }} style={styles.fill} resizeMode="contain" resizeMethod="scale" accessibilityLabel={`עמוד ${i + 1}`} /> : <ActivityIndicator color={colors.inkFaint} />}
+                {uri ? (
+                  <PageImage uri={uri} box={rotatedImageBox(slotW, heights[i]!, quarter)} label={`עמוד ${i + 1}`} />
+                ) : (
+                  <ActivityIndicator color={colors.inkFaint} />
+                )}
               </View>
             );
           })}
         </Animated.View>
       </View>
     </GestureDetector>
+  );
+}
+
+/** A page image turned by whole quarter turns inside its slot (the rotate button, ADR-0017). */
+function PageImage({ uri, box, label }: { uri: string; box: ReturnType<typeof rotatedImageBox>; label: string }) {
+  return (
+    <View style={{ position: 'absolute', left: box.left, top: box.top, width: box.width, height: box.height, transform: [{ rotate: box.rotate }] }}>
+      {/* resizeMethod "scale": decode at full render resolution — the default resizes local files to the layout size, which blurs when zoomed. */}
+      <Image source={{ uri }} style={styles.fill} resizeMode="contain" resizeMethod="scale" accessibilityLabel={label} />
+    </View>
   );
 }
 
@@ -162,6 +176,7 @@ export function DocumentViewer({ source, onClose, onShare }: { source: ViewerSou
   const [failedPages, setFailedPages] = useState(0);
   const [range, setRange] = useState<[number, number]>([0, 0]);
   const [current, setCurrent] = useState(0);
+  const [quarter, setQuarter] = useState<Quarter>(0);
   const inflight = useRef(new Set<number>());
 
   const onLayout = (e: LayoutChangeEvent) => {
@@ -226,6 +241,11 @@ export function DocumentViewer({ source, onClose, onShare }: { source: ViewerSou
           <AppText variant="heading" color="#fff" numberOfLines={1} style={styles.title}>
             {source.title}
           </AppText>
+          {pages && !message ? (
+            <Pressable onPress={() => setQuarter(nextQuarter)} accessibilityRole="button" accessibilityLabel="סיבוב המסמך" hitSlop={10} testID="document-viewer-rotate" style={styles.barButton}>
+              <Icon name="rotate-right" color="#fff" size={24} />
+            </Pressable>
+          ) : null}
           {onShare ? (
             <Pressable onPress={onShare} accessibilityRole="button" accessibilityLabel="שיתוף" hitSlop={10} testID="document-viewer-share" style={styles.barButton}>
               <Icon name="share-variant-outline" color="#fff" size={24} />
@@ -235,7 +255,7 @@ export function DocumentViewer({ source, onClose, onShare }: { source: ViewerSou
           )}
         </View>
         <View style={styles.flex} onLayout={onLayout} testID="document-viewer">
-          {view && pages && !message ? <ZoomablePages view={view} pages={pages} uriOf={uriOf} onRange={onRange} /> : null}
+          {view && pages && !message ? <ZoomablePages key={quarter} view={view} pages={pages} quarter={quarter} uriOf={uriOf} onRange={onRange} /> : null}
           {state.status === 'loading' ? <ActivityIndicator style={styles.center} color="#fff" size="large" testID="document-viewer-loading" /> : null}
           {message ? (
             <View style={styles.center} testID="document-viewer-message">

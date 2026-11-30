@@ -25,7 +25,7 @@ Owner-approved extensions after V1 (each with an ADR and device evidence in `doc
 - Optional last four card digits on card expenses (ADR-0014, migration 0004).
 - Receipt import from a file — PDF/JPG/PNG/HEIC — next to camera capture (ADR-0015, migration 0005).
 - Folders and sub-folders in trip documents; the tab bar "+" opens a Documents add menu on that tab (ADR-0016, migration 0006).
-- ☰ menu navigation (the bottom bar keeps only ☰ and the blue "+") and moving documents between folders (ADR-0017, no migration).
+- ☰ menu at the top right (the bottom bar keeps only the blue "+"; trip switching in the menu), moving documents between folders, and a rotate button in the document viewer (ADR-0017, no migration).
 Further references:
 - `docs/ui/APPROVED_UI_SPEC.md` + `docs/ui/references/` — approved visual contract; `docs/ui/ASSETS.md` — bundled asset provenance.
 - `docs/ENVIRONMENT.md` — toolchain, commands, device workflow.

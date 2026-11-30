@@ -10,7 +10,7 @@ The **current written product/domain specifications override obsolete text or be
 
 Examples of approved later refinements that override mockup artifacts:
 - No Budget feature and no “budget remaining”. Opening money is not a budget.
-- Bottom navigation is exactly: `בית | יומן | + | סיכום | הגדרות`. (Superseded: Documents added by ADR-0013; since 2026-11-30 the bottom bar holds only ☰ and `＋`, destinations in the ☰ panel — ADR-0017, see "Bottom navigation" below.)
+- Bottom navigation is exactly: `בית | יומן | + | סיכום | הגדרות`. (Superseded: Documents added by ADR-0013; since 2026-11-30 the bottom bar holds only `＋`; destinations are in the ☰ panel opened from the top right — ADR-0017, see "Bottom navigation" below.)
 - No standalone Balances, Reports, Documents, or Credit Card screen.
 - No GPS/maps/location permission. Place is optional plain text only.
 - Receipt is a simple photo; no OCR/document system.
@@ -144,7 +144,7 @@ The central `＋` is the universal event-entry point. Trip Setup and Action Deta
 
 **Approved extension (2026-10-09, ADR-0013):** `בית | יומן | ＋ | מסמכים | סיכום | הגדרות`. The Documents screen has no reference PNG; it uses this visual system (compact photo header, rounded list card, blue primary action).
 
-**Owner change (2026-11-30, ADR-0017) — supersedes the tab rows above:** the bottom bar shows only `☰ <current screen>` on the right and the central blue `＋`. ☰ opens a panel from the right edge with `בית | יומן | מסמכים | סיכום | הגדרות` (current one highlighted). The `＋` behaviour is unchanged.
+**Owner change (2026-11-30, ADR-0017) — supersedes the tab rows above:** the bottom bar shows only the central blue `＋`. A ☰ button in the photo header's top-right corner of each tab screen opens a panel from the right edge with `בית | יומן | מסמכים | סיכום | הגדרות` (current one highlighted) and `החלפת טיול`. Home keeps the settings gear at the top left; its separate arrows button is gone. The `＋` behaviour is unchanged.
 
 ## Implementation verification
 A UI step cannot be marked PASS from tests alone. For each screen milestone:
@@ -161,5 +161,6 @@ At final UI QA, compare all seven screens together against `approved-ui-composit
 - Expense form: optional "4 ספרות אחרונות של הכרטיס (לא חובה)" field under the card tiles when a card is selected; shown as `••1234` in lists, Action Details and the PDF report (ADR-0014).
 - Receipts: "ייבוא קבלה מקובץ" next to "הוספת קבלה (צילום)" in the expense form and in Action Details; PDF/HEIC receipts show a file tile and open in the document viewer (ADR-0015).
 - Documents: folders listed before documents (yellow folder tile, contents summary); inside a folder a path line with a back arrow; the tab bar "+" on the Documents tab opens "הוספה למסמכים" (new folder / sub-folder, import, capture) instead of Add Action (ADR-0016).
-- Navigation: bottom bar = `☰ <current screen>` (right) + blue `＋` (centre); destinations in a right-side ☰ panel (ADR-0017).
+- Navigation: bottom bar = blue `＋` only; ☰ at the top right of each tab screen opens a right-side panel with the destinations and `החלפת טיול` (ADR-0017).
+- Viewer: rotate button in the top bar turns the pages a quarter turn per press (ADR-0017).
 - Documents: "העברה לתיקייה" in the document actions opens a sheet of all places in the trip (top level, folders, indented sub-folders; current place marked) (ADR-0017).

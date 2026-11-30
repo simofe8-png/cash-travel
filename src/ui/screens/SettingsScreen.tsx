@@ -7,6 +7,7 @@ import { Alert, Image, Pressable, StyleSheet, Switch, View } from 'react-native'
 import type { Card as CardModel } from '../../application/ports/CardRepository';
 import { useApp, useQuery } from '../AppContext';
 import { Flag } from '../components/Flag';
+import { MenuButton } from '../components/AppMenu';
 import { PhotoHeader } from '../components/PhotoHeader';
 import { CurrencyPicker } from '../components/pickers';
 import { AppText, Button, Card, Icon, Screen, SectionTitle, type IconName } from '../components/primitives';
@@ -94,7 +95,7 @@ export function SettingsScreen() {
     ]);
 
   return (
-    <Screen testID="screen-settings" header={<PhotoHeader compact title={he.tabs.settings} subtitle="ניהול פרטי הטיול והאפליקציה" />}>
+    <Screen testID="screen-settings" header={<PhotoHeader compact start={<MenuButton />} title={he.tabs.settings} subtitle="ניהול פרטי הטיול והאפליקציה" />}>
       <Card>
         <SectionTitle title="פרטי הטיול" icon="airplane" />
         <View style={styles.tripRow}>

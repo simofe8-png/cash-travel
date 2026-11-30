@@ -32,8 +32,9 @@ describe('navigation shell', () => {
     mockServices.tripService.createTrip(trip, [money(100, 'THB')]);
     const r = await open('/');
     await waitFor(() => expect(screen.getByTestId('screen-home')).toBeTruthy());
-    // ADR-0017: only the ☰ button (with the current screen's name) and the "+" are on the bottom bar.
+    // ADR-0017: the bottom bar holds only the "+"; ☰ sits in the screen header (top right).
     expect(screen.getByTestId('menu-open')).toBeTruthy();
+    expect(screen.getByTestId('bottom-bar')).not.toHaveTextContent(/בית|יומן|סיכום|הגדרות/);
     expect(screen.queryByTestId('menu-panel')).toBeNull();
     await act(async () => fireEvent.press(screen.getByTestId('tab-add')));
     await waitFor(() => expect(r.getPathname()).toBe('/add'));
@@ -64,13 +65,33 @@ describe('navigation shell', () => {
     mockServices.tripService.createTrip(trip, []);
     const r = await open('/journal');
     await waitFor(() => expect(screen.getByTestId('screen-journal')).toBeTruthy());
-    expect(screen.getByTestId('menu-open').props.accessibilityLabel).toContain('יומן');
     await act(async () => fireEvent.press(screen.getByTestId('menu-open')));
     expect(screen.getByTestId('menu-journal').props.accessibilityState).toEqual({ selected: true });
     expect(screen.getByTestId('menu-summary').props.accessibilityState).toEqual({ selected: false });
     await act(async () => fireEvent.press(screen.getByTestId('menu-close')));
     expect(screen.queryByTestId('menu-panel')).toBeNull();
     expect(r.getPathname()).toBe('/journal');
+  });
+
+  it('every tab screen has ☰; "החלפת טיול" in the menu switches the current trip', async () => {
+    const first = mockServices.tripService.createTrip(trip, [money(100, 'THB')]);
+    const other = mockServices.tripService.createTrip({ ...trip, name: 'Second' }, []);
+    mockServices.tripService.selectTrip(first);
+    const r = await open('/summary');
+    await waitFor(() => expect(screen.getByTestId('screen-summary')).toBeTruthy());
+    for (const route of ['journal', 'documents', 'settings', 'index'] as const) {
+      await act(async () => fireEvent.press(screen.getByTestId('menu-open')));
+      await act(async () => fireEvent.press(screen.getByTestId(`menu-${route}`)));
+      await waitFor(() => expect(screen.getByTestId('menu-open')).toBeTruthy());
+    }
+    expect(r.getPathname()).toBe('/');
+    expect(screen.queryByTestId('home-switch')).toBeNull();
+    await act(async () => fireEvent.press(screen.getByTestId('menu-open')));
+    await act(async () => fireEvent.press(screen.getByTestId('menu-switch-trip')));
+    expect(screen.getByTestId('trip-switcher')).toBeTruthy();
+    await act(async () => fireEvent.press(screen.getByTestId(`switch-trip-${other}`)));
+    await waitFor(() => expect(mockServices.tripService.currentTrip()?.id).toBe(other));
+    expect(screen.getByText('Second')).toBeTruthy();
   });
 
   it.each([

@@ -50,5 +50,5 @@ The *Design system* section above is superseded by ADR-0010 (approved UI referen
 travel-photo headers, flag emoji, numeric dates). Navigation, RTL and state decisions are unchanged.
 
 ## Amendment (2026-11-30)
-Bottom tabs replaced by a bottom bar with a ☰ menu button (right) and the "+" (centre); destinations open from the ☰
-panel (ADR-0017). Routes, RTL and state decisions are unchanged.
+Bottom tabs replaced by a bottom bar holding only the "+" (centre); destinations open from a ☰ menu at the top right
+of each tab screen (ADR-0017). Routes, RTL and state decisions are unchanged.

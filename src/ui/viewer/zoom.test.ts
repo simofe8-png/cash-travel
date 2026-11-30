@@ -1,4 +1,4 @@
-import { bounds, clampScale, layoutPages, MAX_SCALE, MIN_SCALE, PAGE_GAP, visiblePages, zoomAround } from './zoom';
+import { bounds, clampScale, layoutPages, MAX_SCALE, MIN_SCALE, nextQuarter, PAGE_GAP, rotatedImageBox, rotatedSize, visiblePages, zoomAround } from './zoom';
 
 describe('viewer geometry', () => {
   it('scale is limited to [1, 5] (zooming out returns to fit-width)', () => {
@@ -42,5 +42,32 @@ describe('viewer geometry', () => {
     // Viewport 300 high scrolled to y = 400..700: a sliver of page 0 at the top, page 1 fills the rest.
     expect(visiblePages(tops, heights, 1, -400, 300)).toEqual([0, 1, 1]);
     expect(visiblePages([], [], 1, 0, 300)).toEqual([-1, -1, -1]);
+  });
+});
+
+describe('viewer rotation', () => {
+  it('quarter turns cycle 0 → 90 → 180 → 270 → 0', () => {
+    expect([nextQuarter(0), nextQuarter(1), nextQuarter(2), nextQuarter(3)]).toEqual([1, 2, 3, 0]);
+  });
+
+  it('odd turns swap a page\'s width and height; the layout then fits the rotated page to the width', () => {
+    const a4 = { width: 595, height: 842 };
+    expect(rotatedSize(a4, 0)).toEqual(a4);
+    expect(rotatedSize(a4, 2)).toEqual(a4);
+    expect(rotatedSize(a4, 1)).toEqual({ width: 842, height: 595 });
+    expect(rotatedSize(a4, 3)).toEqual({ width: 842, height: 595 });
+    // A portrait page turned sideways becomes a short, wide slot at fit-width.
+    const { heights } = layoutPages([rotatedSize(a4, 1)], 400 + 2 * PAGE_GAP);
+    expect(heights[0]).toBeCloseTo((400 * 595) / 842, 6);
+  });
+
+  it('the image box, turned around its centre, exactly covers the slot', () => {
+    expect(rotatedImageBox(400, 283, 0)).toEqual({ width: 400, height: 283, left: 0, top: 0, rotate: '0deg' });
+    expect(rotatedImageBox(400, 283, 2)).toEqual({ width: 400, height: 283, left: 0, top: 0, rotate: '180deg' });
+    const b = rotatedImageBox(400, 283, 1);
+    expect(b).toEqual({ width: 283, height: 400, left: 58.5, top: -58.5, rotate: '90deg' });
+    // Centre stays at the slot's centre; after a quarter turn the box spans 400×283.
+    expect([b.left + b.width / 2, b.top + b.height / 2]).toEqual([200, 141.5]);
+    expect(rotatedImageBox(400, 283, 3).rotate).toBe('270deg');
   });
 });

@@ -85,3 +85,24 @@ export function visiblePages(tops: readonly number[], heights: readonly number[]
   }
   return [first, last, current < 0 && tops.length > 0 ? 0 : current];
 }
+
+/** Quarter turns clockwise applied by the viewer's rotate button (0–3). */
+export type Quarter = 0 | 1 | 2 | 3;
+
+export const nextQuarter = (q: Quarter): Quarter => ((q + 1) % 4) as Quarter;
+
+/** A page's size as shown after `q` quarter turns (width and height swap on odd turns). */
+export function rotatedSize(p: { width: number; height: number }, q: Quarter): { width: number; height: number } {
+  return q % 2 === 1 ? { width: p.height, height: p.width } : p;
+}
+
+/**
+ * Box for the unrotated page image inside a page slot of `slotW`×`slotH` (already in the rotated shape),
+ * so that turning it around its centre by `q` quarter turns fills the slot exactly.
+ */
+export function rotatedImageBox(slotW: number, slotH: number, q: Quarter): { width: number; height: number; left: number; top: number; rotate: string } {
+  const odd = q % 2 === 1;
+  const width = odd ? slotH : slotW;
+  const height = odd ? slotW : slotH;
+  return { width, height, left: (slotW - width) / 2, top: (slotH - height) / 2, rotate: `${q * 90}deg` };
+}

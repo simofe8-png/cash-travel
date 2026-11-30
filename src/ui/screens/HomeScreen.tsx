@@ -1,16 +1,15 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { Total } from '../../domain/reporting';
 import { tripDayCount, tripDayNumber } from '../../domain/trip';
 import { daysBetween } from '../../domain/time';
-import { useApp, useQuery } from '../AppContext';
+import { useQuery } from '../AppContext';
 import { ActionRow } from '../components/ActionRow';
 import { Flag } from '../components/Flag';
+import { MenuButton, useOpenTrips } from '../components/AppMenu';
 import { HeaderButton, PhotoHeader } from '../components/PhotoHeader';
 import { AppText, Button, Card, EmptyState, Icon, LinkText, MoneyText, Row, Screen, SectionTitle } from '../components/primitives';
-import { Sheet } from '../components/Sheet';
 import { formatMoney, formatRange } from '../format';
 import { useRateRefresh } from '../hooks';
 import { colors, radius, space } from '../theme/tokens';
@@ -46,8 +45,7 @@ function tripDayLine(start: string, end: string, today: string): string {
 }
 
 export function HomeScreen() {
-  const { services, notifyChanged } = useApp();
-  const [tripsOpen, setTripsOpen] = useState(false);
+  const openTrips = useOpenTrips();
   const data = useQuery((s) => {
     const trip = s.tripService.currentTrip();
     if (!trip) return null;
@@ -59,7 +57,6 @@ export function HomeScreen() {
       recent: s.journalService.recent(trip.id, 5),
       categories: new Map(s.categoryService.list().map((c) => [c.id, c])),
       needs: s.reportingService.rateNeeds(trip.id),
-      trips: s.tripService.listTrips(),
     };
   });
   useRateRefresh(data?.needs ?? [], data?.trip.reportingCurrency ?? null);
@@ -75,9 +72,9 @@ export function HomeScreen() {
           title={trip.name}
           subtitle={tripDayLine(trip.startDate, trip.endDate, today)}
           caption={formatRange(trip.startDate, trip.endDate)}
-          onTitlePress={() => setTripsOpen(true)}
+          onTitlePress={openTrips}
           titleTestID="home-trip"
-          start={<HeaderButton icon="swap-horizontal" label="החלפת טיול" onPress={() => setTripsOpen(true)} testID="home-switch" />}
+          start={<MenuButton />}
           end={<HeaderButton icon="cog-outline" label="הגדרות" onPress={() => router.push('/settings')} testID="home-settings" />}
         />
       }>
@@ -156,35 +153,6 @@ export function HomeScreen() {
 
       <Button label="הוספת פעולה" icon="plus" onPress={() => router.push('/add')} testID="home-add" />
 
-      <Sheet visible={tripsOpen} title="הטיולים שלי" onClose={() => setTripsOpen(false)} testID="trip-switcher">
-        {data.trips.map((t) => (
-          <Pressable
-            key={t.id}
-            testID={`switch-trip-${t.id}`}
-            accessibilityRole="button"
-            onPress={() => {
-              services.tripService.selectTrip(t.id);
-              setTripsOpen(false);
-              notifyChanged();
-            }}
-            style={[styles.tripOption, t.id === trip.id && styles.tripSelected]}>
-            <AppText variant="heading">{t.name}</AppText>
-            <AppText variant="caption" color={colors.inkMuted}>
-              {`${formatRange(t.startDate, t.endDate)} · ${t.status === 'CURRENT' ? 'עכשיו' : t.status === 'UPCOMING' ? 'עתידי' : 'הסתיים'}`}
-            </AppText>
-          </Pressable>
-        ))}
-        <Button
-          label="טיול חדש"
-          icon="plus"
-          tone="soft"
-          testID="new-trip"
-          onPress={() => {
-            setTripsOpen(false);
-            router.push('/trip-setup');
-          }}
-        />
-      </Sheet>
     </Screen>
   );
 }
@@ -201,6 +169,4 @@ const styles = StyleSheet.create({
   spendTrip: { backgroundColor: colors.dangerSoft },
   spendToday: { backgroundColor: colors.primarySoft },
   negative: { backgroundColor: colors.dangerSoft, borderRadius: radius.md, padding: space.md, gap: space.sm, borderWidth: 1, borderColor: '#F7C6CC' },
-  tripOption: { padding: space.md, borderRadius: radius.sm, gap: 2, backgroundColor: colors.surface },
-  tripSelected: { borderWidth: 1, borderColor: colors.primary },
 });

@@ -34,7 +34,6 @@ describe('Documents screen', () => {
     expect(screen.getByTestId('menu-documents')).toHaveTextContent(/מסמכים/);
     await press('menu-documents');
     await waitFor(() => expect(screen.getByTestId('screen-documents')).toBeTruthy());
-    expect(screen.getByTestId('menu-open').props.accessibilityLabel).toContain('מסמכים');
   });
 
   it('empty state → import a PDF → listed with type, size and date', async () => {
@@ -144,6 +143,28 @@ describe('Document viewer', () => {
     await waitFor(() => expect(screen.getByTestId('document-page-0')).toBeTruthy());
     expect(screen.queryByTestId('document-page-1')).toBeNull();
     expect(screen.queryByTestId('document-viewer-page')).toBeNull();
+  });
+
+  it('rotate button turns the pages a quarter turn each press and back after four', async () => {
+    const id = await add(SAMPLE.pdf, 'wide.pdf');
+    await openApp('/documents');
+    await press(`document-${id}`);
+    await layoutViewer();
+    await waitFor(() => expect(screen.getByTestId('document-page-0')).toBeTruthy());
+    const height = () => screen.getByTestId('document-page-0').props.style.find((x: { height?: number }) => x && x.height !== undefined).height as number;
+    const portrait = height();
+    await press('document-viewer-rotate');
+    await waitFor(() => expect(screen.getByTestId('document-page-0')).toBeTruthy());
+    const turned = height();
+    expect(turned).not.toBeCloseTo(portrait, 3);
+    await press('document-viewer-rotate');
+    expect(height()).toBeCloseTo(portrait, 3);
+    await press('document-viewer-rotate');
+    expect(height()).toBeCloseTo(turned, 3);
+    await press('document-viewer-rotate');
+    expect(height()).toBeCloseTo(portrait, 3);
+    // Pages are still rendered (not re-opened) after rotating.
+    expect(screen.getByTestId('document-viewer-pages')).toBeTruthy();
   });
 
   it('a file the renderer cannot open is explained, with sharing as the way out', async () => {

@@ -46,5 +46,5 @@ references are the mandatory visual contract; the written product/domain documen
   so nothing important truncates.
 
 ## Amendment (2026-11-30)
-Item 5 (bottom navigation) is superseded by ADR-0017: the bottom bar holds the ☰ menu button (right, with the current
-screen's name) and the central blue "+"; destinations open from a right-side ☰ panel with the active one highlighted.
+Item 5 (bottom navigation) is superseded by ADR-0017: the bottom bar holds only the central blue "+"; ☰ sits in the
+photo header's top-right corner and opens a right-side panel (destinations, active one highlighted, and trip switch).

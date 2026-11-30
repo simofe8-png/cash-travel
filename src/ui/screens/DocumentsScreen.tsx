@@ -6,6 +6,7 @@ import { DocumentImportError, FolderError, type DocumentImportErrorCode, type Fo
 import { localTimeOf } from '../../domain/time';
 import { useApp, useQuery } from '../AppContext';
 import { DocumentViewer } from '../components/DocumentViewer';
+import { MenuButton } from '../components/AppMenu';
 import { PhotoHeader } from '../components/PhotoHeader';
 import { AppText, Button, Card, EmptyState, Field, Icon, IconTile, Row, Screen, type IconName } from '../components/primitives';
 import { Sheet } from '../components/Sheet';
@@ -264,7 +265,7 @@ export function DocumentsScreen() {
   const rows = listing.folders.length + listing.documents.length;
 
   return (
-    <Screen testID="screen-documents" header={<PhotoHeader compact title={he.tabs.documents} subtitle="כרטיסים, הזמנות ומסמכים לטיול" />}>
+    <Screen testID="screen-documents" header={<PhotoHeader compact start={<MenuButton />} title={he.tabs.documents} subtitle="כרטיסים, הזמנות ומסמכים לטיול" />}>
       {listing.folder ? (
         <Row gap={space.sm} style={styles.crumbs}>
           <Pressable onPress={() => setFolderId(listing.folder?.parentId ?? null)} accessibilityRole="button" accessibilityLabel="חזרה לתיקייה הקודמת" hitSlop={8} testID="documents-up" style={styles.up}>
