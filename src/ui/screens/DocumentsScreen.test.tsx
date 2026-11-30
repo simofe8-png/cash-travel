@@ -27,13 +27,14 @@ describe('Documents screen', () => {
     jest.restoreAllMocks();
   });
 
-  it('is a bottom-navigation destination: בית | יומן | ＋ | מסמכים | סיכום | הגדרות', async () => {
+  it('is a destination in the ☰ menu (ADR-0017), next to the + on the bottom bar', async () => {
     await openApp('/');
-    const labels = ['בית', 'יומן', 'מסמכים', 'סיכום', 'הגדרות'].map((t) => screen.getAllByText(t).length > 0);
-    expect(labels).toEqual([true, true, true, true, true]);
     expect(screen.getByTestId('tab-add')).toBeTruthy();
-    await act(async () => fireEvent.press(screen.getAllByText('מסמכים')[0]!));
-    expect(screen.getByTestId('screen-documents')).toBeTruthy();
+    await press('menu-open');
+    expect(screen.getByTestId('menu-documents')).toHaveTextContent(/מסמכים/);
+    await press('menu-documents');
+    await waitFor(() => expect(screen.getByTestId('screen-documents')).toBeTruthy());
+    expect(screen.getByTestId('menu-open').props.accessibilityLabel).toContain('מסמכים');
   });
 
   it('empty state → import a PDF → listed with type, size and date', async () => {
@@ -205,6 +206,36 @@ describe('Document viewer', () => {
     const r = await openApp('/');
     await press('tab-add');
     await waitFor(() => expect(r.getPathname()).toBe('/add'));
+  });
+
+  it('move a document between the top level, a folder and a sub-folder', async () => {
+    const ds = mockServices.documentService;
+    const f = ds.createFolder(tripId, null, 'טיסות');
+    const sub = ds.createFolder(tripId, f, 'הלוך');
+    const doc = await ds.importFile(tripId, mockServices.documentStore.addSource('file:///cache/m', SAMPLE.pdf), 'Ticket.pdf');
+    await openApp('/documents');
+
+    await press(`document-more-${doc}`);
+    await press('document-action-move');
+    // Every place of the trip, the current one marked and not selectable.
+    for (const id of ['top', String(f), String(sub)]) expect(screen.getByTestId(`document-move-${id}`)).toBeTruthy();
+    expect(screen.getByTestId('document-move-top').props.accessibilityState).toMatchObject({ disabled: true, selected: true });
+    await press(`document-move-${sub}`);
+    await waitFor(() => expect(screen.queryByTestId(`document-${doc}`)).toBeNull());
+    expect(ds.get(tripId, doc)?.folderId).toBe(sub);
+    expect(screen.getByTestId(`folder-${f}`)).toHaveTextContent(/מסמך אחד · תיקייה אחת/);
+
+    // From inside the sub-folder back to the top level.
+    await press(`folder-${f}`);
+    await press(`folder-${sub}`);
+    await press(`document-more-${doc}`);
+    await press('document-action-move');
+    expect(screen.getByTestId(`document-move-${sub}`).props.accessibilityState).toMatchObject({ disabled: true });
+    await press('document-move-top');
+    await waitFor(() => expect(screen.queryByTestId(`document-${doc}`)).toBeNull());
+    expect(ds.get(tripId, doc)?.folderId).toBeNull();
+    // The file itself never moved or changed.
+    expect(mockServices.documentStore.files.size).toBe(1);
   });
 
   it('rename a folder; delete it with everything inside after confirmation', async () => {

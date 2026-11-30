@@ -102,6 +102,10 @@ export class SqliteTripDocumentRepository implements TripDocumentRepository {
     this.db.run('UPDATE trip_documents SET display_name = ? WHERE id = ?', [displayName, id]);
   }
 
+  moveToFolder(id: number, folderId: number | null): void {
+    this.db.run('UPDATE trip_documents SET folder_id = ? WHERE id = ?', [folderId, id]);
+  }
+
   remove(id: number): string | null {
     const f = this.db.get<{ file_name: string }>('SELECT file_name FROM trip_documents WHERE id = ?', [id])?.file_name ?? null;
     this.db.run('DELETE FROM trip_documents WHERE id = ?', [id]);

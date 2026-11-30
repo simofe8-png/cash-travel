@@ -124,6 +124,7 @@ export function DocumentsScreen() {
   const [menu, setMenu] = useState<TripDocumentView | null>(null);
   const [folderMenu, setFolderMenu] = useState<FolderView | null>(null);
   const [renaming, setRenaming] = useState<{ doc: TripDocumentView; name: string } | null>(null);
+  const [moving, setMoving] = useState<TripDocumentView | null>(null);
   const [naming, setNaming] = useState<{ folder: FolderView | null; name: string } | null>(null);
   const [viewing, setViewing] = useState<TripDocumentView | null>(null);
 
@@ -215,6 +216,17 @@ export function DocumentsScreen() {
     if (!ds.rename(trip.id, renaming.doc.id, renaming.name)) return;
     setRenaming(null);
     notifyChanged();
+  };
+
+  const moveTo = (folder: number | null) => {
+    if (!moving) return;
+    try {
+      if (folder !== moving.folderId) ds.moveDocument(trip.id, moving.id, folder);
+      setMoving(null);
+      notifyChanged();
+    } catch {
+      Alert.alert('המסמך לא הועבר', 'נסו שוב.');
+    }
   };
 
   const saveFolderName = () => {
@@ -332,8 +344,40 @@ export function DocumentsScreen() {
           <View>
             <ActionRow icon="eye-outline" label="פתיחה" onPress={() => open(menu)} testID="document-action-open" />
             <ActionRow icon="pencil-outline" label="שינוי שם" onPress={() => (setMenu(null), setRenaming({ doc: menu, name: menu.displayName }))} testID="document-action-rename" />
+            <ActionRow icon="folder-move-outline" label="העברה לתיקייה" onPress={() => (setMenu(null), setMoving(menu))} testID="document-action-move" />
             <ActionRow icon="share-variant-outline" label="שיתוף" onPress={() => share(menu)} testID="document-action-share" />
             <ActionRow icon="trash-can-outline" label="מחיקה" onPress={() => remove(menu)} testID="document-action-delete" danger />
+          </View>
+        ) : null}
+      </Sheet>
+
+      <Sheet visible={moving !== null} title={moving ? `העברת "${moving.displayName}"` : ''} onClose={() => setMoving(null)} testID="document-move">
+        {moving ? (
+          <View>
+            {ds.destinations(trip.id).map((d) => {
+              const here = d.id === moving.folderId;
+              return (
+                <Pressable
+                  key={d.id ?? 'top'}
+                  onPress={() => moveTo(d.id)}
+                  disabled={here}
+                  accessibilityRole="button"
+                  accessibilityLabel={here ? `${d.name}, המיקום הנוכחי` : `העברה אל ${d.name}`}
+                  accessibilityState={{ disabled: here, selected: here }}
+                  testID={`document-move-${d.id ?? 'top'}`}
+                  style={({ pressed }) => [styles.action, { paddingStart: space.xs + d.depth * space.lg }, pressed && { opacity: 0.7 }]}>
+                  <Icon name={d.id === null ? 'file-document-multiple-outline' : d.depth === 2 ? 'folder-outline' : 'folder'} color={d.id === null ? colors.primary : FOLDER_COLOR} />
+                  <AppText style={styles.flex} color={here ? colors.inkMuted : colors.ink} numberOfLines={1}>
+                    {d.id === null ? 'מסמכים (ראשי)' : d.name}
+                  </AppText>
+                  {here ? (
+                    <AppText variant="caption" color={colors.inkMuted}>
+                      נמצא כאן
+                    </AppText>
+                  ) : null}
+                </Pressable>
+              );
+            })}
           </View>
         ) : null}
       </Sheet>

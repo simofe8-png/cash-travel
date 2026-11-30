@@ -48,6 +48,13 @@ export interface FolderView extends DocumentFolder {
   readonly canHaveSubfolders: boolean;
 }
 
+/** A place a document can be moved to: the top level (id null) or a folder, with its depth (0 = top level). */
+export interface FolderDestination {
+  readonly id: number | null;
+  readonly name: string;
+  readonly depth: 0 | 1 | 2;
+}
+
 /** One level of the documents tree: where we are, what is above, and what is inside. */
 export interface FolderListing {
   /** The open folder, or null at the top level. */
@@ -165,6 +172,23 @@ export class DocumentService {
     this.requireFolder(tripId, id);
     const files = this.uow.run(() => this.repo.removeFolder(id));
     this.deleteFiles(files);
+  }
+
+  /** Every place in the trip a document can be filed: the top level, then each folder followed by its sub-folders. */
+  destinations(tripId: number): FolderDestination[] {
+    const out: FolderDestination[] = [{ id: null, name: 'מסמכים', depth: 0 }];
+    for (const f of this.repo.listFolders(tripId, null)) {
+      out.push({ id: f.id, name: f.name, depth: 1 });
+      for (const g of this.repo.listFolders(tripId, f.id)) out.push({ id: g.id, name: g.name, depth: 2 });
+    }
+    return out;
+  }
+
+  /** Moves a document to another folder of the same trip (null = top level). The file itself stays where it is. */
+  moveDocument(tripId: number, id: number, folderId: number | null): void {
+    this.require(tripId, id);
+    if (folderId !== null) this.requireFolder(tripId, folderId);
+    this.repo.moveToFolder(id, folderId);
   }
 
   get(tripId: number, id: number): TripDocumentView | undefined {

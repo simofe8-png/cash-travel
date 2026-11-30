@@ -21,6 +21,8 @@ Bottom navigation: Home | Journal | + | Summary | Settings. Trip Setup and Actio
 
 **Approved extension (2026-10-09, ADR-0013):** an eighth screen, **Documents** (`מסמכים`), scoped to the current trip. Bottom navigation becomes Home | Journal | + | Documents | Summary | Settings.
 
+**Owner change (2026-11-30, ADR-0017):** the bottom bar keeps only the central + and a ☰ menu button (right, with the current screen's name); Home, Journal, Documents, Summary and Settings open from the ☰ panel. Documents can be moved between folders (top level, folder, sub-folder) from the document actions.
+
 ## Fast expense flow
 Normal expense should usually be: amount → category → payment method → save. Date/time default to now. Last-used transaction currency and payment method are remembered per trip. Last-used card may be remembered. Optional place, note and receipt photo live under advanced details.
 
@@ -62,7 +64,7 @@ Do not block a cash expense that makes a wallet negative. Show the negative bala
 One professional trip-summary PDF. Android share/save UI lets the user choose Drive, Files, WhatsApp, email, etc. No direct Drive integration. No CSV/Excel. PDF is a report, not a restorable database backup. Receipt photos are not embedded by default.
 
 ## Trip documents (approved extension, ADR-0013)
-Per-trip documents (tickets, bookings, insurance, passport copies): import PDF/JPG/PNG/HEIC from the phone or capture with the camera; files are copied into app-private storage and listed with type, name, date and actions; full-screen offline viewer with pinch-to-zoom, zoom out and natural scrolling; rename, share via the Android share sheet, delete with confirmation. Deleting a trip deletes its documents. Folders and sub-folders (two levels; ADR-0016): created from the blue "+" on the Documents tab, renamed, deleted with their contents after confirmation; import/capture files into the open folder. No OCR, parsing, cloud storage or background processing. Documents are not financial records.
+Per-trip documents (tickets, bookings, insurance, passport copies): import PDF/JPG/PNG/HEIC from the phone or capture with the camera; files are copied into app-private storage and listed with type, name, date and actions; full-screen offline viewer with pinch-to-zoom, zoom out and natural scrolling; rename, share via the Android share sheet, delete with confirmation. Deleting a trip deletes its documents. Folders and sub-folders (two levels; ADR-0016): created from the blue "+" on the Documents tab, renamed, deleted with their contents after confirmation; import/capture files into the open folder; an existing document can be moved to another folder (ADR-0017). No OCR, parsing, cloud storage or background processing. Documents are not financial records.
 
 ## Explicitly out of V1
 Account/backend/cloud sync; GPS/maps; OCR/document parsing; budget; generic income; refunds; dedicated split-payment flow; favorite/template/recurring/duplicate actions; direct Drive integration; Excel/CSV export.

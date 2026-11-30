@@ -25,3 +25,4 @@ Expected early ADRs include money/decimal representation, SQLite schema/migratio
 | 0014 | Optional last four card digits on card expenses (owner request) |
 | 0015 | Receipt import from a file (PDF/JPG/PNG/HEIC) next to camera capture |
 | 0016 | Folders and sub-folders in trip documents; Documents-tab "+" add menu |
+| 0017 | ☰ menu navigation (bottom bar keeps only ☰ and "+"); moving documents between folders |

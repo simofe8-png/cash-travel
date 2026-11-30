@@ -48,3 +48,7 @@ and red `-₪1,234.56`. `npx expo-doctor` 21/21.
 ## Amendment (2026-10-06)
 The *Design system* section above is superseded by ADR-0010 (approved UI reference pack: white/blue visual system,
 travel-photo headers, flag emoji, numeric dates). Navigation, RTL and state decisions are unchanged.
+
+## Amendment (2026-11-30)
+Bottom tabs replaced by a bottom bar with a ☰ menu button (right) and the "+" (centre); destinations open from the ☰
+panel (ADR-0017). Routes, RTL and state decisions are unchanged.

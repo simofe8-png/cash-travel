@@ -116,6 +116,39 @@ describe('Document folders', () => {
     expect(s.documentStore.files.size).toBe(1);
   });
 
+  it('moves a document between places of its own trip only; lists every destination', async () => {
+    const { a, b, source, ds, s } = setup();
+    const f = ds.createFolder(a, null, 'F');
+    const g = ds.createFolder(a, f, 'G');
+    const e = ds.createFolder(a, null, 'E');
+    const fb = ds.createFolder(b, null, 'B');
+    const doc = await ds.importFile(a, source(), 'x.pdf');
+    const file = ds.get(a, doc)!.fileName;
+
+    expect(ds.destinations(a).map((d) => [d.id, d.name, d.depth])).toEqual([
+      [null, 'מסמכים', 0],
+      [e, 'E', 1],
+      [f, 'F', 1],
+      [g, 'G', 2],
+    ]);
+
+    ds.moveDocument(a, doc, g);
+    expect(ds.browse(a, g).documents.map((d) => d.id)).toEqual([doc]);
+    expect(ds.browse(a, null).documents).toEqual([]);
+    ds.moveDocument(a, doc, e);
+    expect(ds.browse(a, g).documents).toEqual([]);
+    expect(ds.browse(a, e).documents.map((d) => d.id)).toEqual([doc]);
+    ds.moveDocument(a, doc, null);
+    expect(ds.get(a, doc)).toMatchObject({ folderId: null, fileName: file });
+
+    // Trip isolation: not into another trip's folder, not another trip's document.
+    expect(() => ds.moveDocument(a, doc, fb)).toThrow();
+    expect(() => ds.moveDocument(b, doc, fb)).toThrow();
+    expect(() => s.db.run('UPDATE trip_documents SET folder_id = ? WHERE id = ?', [fb, doc])).toThrow(/another trip/);
+    expect(ds.get(a, doc)?.folderId).toBeNull();
+    expect(s.documentStore.files.size).toBe(1);
+  });
+
   it('the database itself refuses a third level, a cross-trip parent and moving a folder', () => {
     const { a, b, ds, s } = setup();
     const f = ds.createFolder(a, null, 'F');

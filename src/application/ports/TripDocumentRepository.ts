@@ -45,6 +45,8 @@ export interface TripDocumentRepository {
   /** Removes a folder with its sub-folders and documents; returns the removed documents' file names. */
   removeFolder(id: number): string[];
   rename(id: number, displayName: string): void;
+  /** Files a document in a folder of its trip (null = top level). */
+  moveToFolder(id: number, folderId: number | null): void;
   /** Removes the row; returns its file name, if any. */
   remove(id: number): string | null;
   /** Removes every document row and folder of a trip; returns the documents' file names. */

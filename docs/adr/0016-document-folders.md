@@ -21,7 +21,7 @@ captured documents are filed better, created from the blue "+" while on the Docu
   back goes up a level). The tab bar "+" on the Documents tab opens an add sheet — new folder / sub-folder (not at
   the second level), import document, capture document — instead of Add Action; elsewhere it still opens Add Action.
   Import/capture (sheet or the existing buttons) file into the open folder. Folder actions: open, rename, delete.
-- Not included (not requested): moving documents between folders.
+- Not included at first: moving documents between folders — added later by ADR-0017.
 
 ## Consequences
 - JavaScript-only (fingerprint unchanged) → OTA. The app snapshots the DB before migrating (ADR-0003).
