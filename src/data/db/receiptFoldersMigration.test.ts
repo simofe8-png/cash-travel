@@ -28,7 +28,7 @@ describe('migrations 0005 receipt_files + 0006 document_folders', () => {
   it('existing receipts become JPEG receipts; existing documents stay at the top level', () => {
     const db = v4WithData();
     const tx = db.all('SELECT * FROM transactions');
-    expect(migrate(db, MIGRATIONS, () => T).applied).toEqual([5, 6]);
+    expect(migrate(db, MIGRATIONS.slice(0, 6), () => T).applied).toEqual([5, 6]);
     expect(db.all('SELECT file_name, mime_type FROM receipts')).toEqual([{ file_name: 'r-old.jpg', mime_type: 'image/jpeg' }]);
     expect(db.all('SELECT display_name, folder_id FROM trip_documents')).toEqual([{ display_name: 'a', folder_id: null }]);
     expect(db.all('SELECT * FROM transactions')).toEqual(tx);
@@ -37,7 +37,7 @@ describe('migrations 0005 receipt_files + 0006 document_folders', () => {
 
   it('receipt type and folder names are constrained', () => {
     const db = v4WithData();
-    migrate(db, MIGRATIONS, () => T);
+    migrate(db, MIGRATIONS.slice(0, 6), () => T);
     expect(() => db.run(`UPDATE receipts SET mime_type = 'image/gif'`)).toThrow(/CHECK/);
     expect(() => db.run(`INSERT INTO document_folders (trip_id, name, created_at) VALUES (1, '  ', ?)`, [T])).toThrow(/CHECK/);
     expect(() => db.run(`INSERT INTO document_folders (trip_id, name, created_at) VALUES (99, 'x', ?)`, [T])).toThrow(/FOREIGN KEY/);

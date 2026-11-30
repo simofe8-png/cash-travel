@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useQuery } from '../../ui/AppContext';
 import { AppMenuProvider } from '../../ui/components/AppMenu';
+import { NotesProvider } from '../../ui/components/notes';
 import { Icon } from '../../ui/components/primitives';
 import { he } from '../../ui/i18n/he';
 import { colors } from '../../ui/theme/tokens';
@@ -40,6 +41,7 @@ export default function TabsLayout() {
   const hasTrip = useQuery((s) => s.tripService.currentTrip() !== undefined);
   if (!hasTrip) return <Redirect href="/trip-setup" />;
   return (
+    <NotesProvider>
     <AppMenuProvider>
       <Tabs screenOptions={{ headerShown: false }} tabBar={(props) => <BottomBar {...props} />}>
         <Tabs.Screen name="index" options={{ title: he.tabs.home }} />
@@ -50,6 +52,7 @@ export default function TabsLayout() {
         <Tabs.Screen name="settings" options={{ title: he.tabs.settings }} />
       </Tabs>
     </AppMenuProvider>
+    </NotesProvider>
   );
 }
 

@@ -21,7 +21,9 @@ Bottom navigation: Home | Journal | + | Summary | Settings. Trip Setup and Actio
 
 **Approved extension (2026-10-09, ADR-0013):** an eighth screen, **Documents** (`מסמכים`), scoped to the current trip. Bottom navigation becomes Home | Journal | + | Documents | Summary | Settings.
 
-**Owner change (2026-11-30, ADR-0017):** the bottom bar keeps only the central +; a ☰ button at the top right of each screen opens a panel with Home, Journal, Documents, Summary, Settings and trip switching ("החלפת טיול"). The document/receipt viewer has a rotate button (quarter turns, view only). Documents can be moved between folders (top level, folder, sub-folder) from the document actions.
+**Owner change (2026-11-30, ADR-0017):** the bottom bar keeps only the central +; a ☰ button at the top right of each screen opens a panel with Home, Journal, Documents, Summary, Settings and trip switching ("החלפת טיול"). The document/receipt viewer has a rotate button (quarter turns, view only).
+
+**Owner change (2026-11-30, ADR-0018) — sticky notes:** a long press on a screen header, an action, a currency wallet, a document or a folder (or ☰ → "פתק למסך הזה") sticks a short note there, with an optional due date and colour. Screen notes show in the header photo of that screen in every trip; notes on things show as a small sticky corner and belong to their trip. Tap to open; "בוצע" peels it off. ☰ → "כל הפתקים" lists them. Notes are not financial data and do not appear in the PDF report. No phone notifications. Documents can be moved between folders (top level, folder, sub-folder) from the document actions.
 
 ## Fast expense flow
 Normal expense should usually be: amount → category → payment method → save. Date/time default to now. Last-used transaction currency and payment method are remembered per trip. Last-used card may be remembered. Optional place, note and receipt photo live under advanced details.

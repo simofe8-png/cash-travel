@@ -62,7 +62,7 @@ export function SummaryScreen() {
   const pct = (x: number) => `${Math.round(share(x, totalMinor) * 100)}%`;
 
   return (
-    <Screen testID="screen-summary" header={<PhotoHeader start={<MenuButton />} title="סיכום הטיול" subtitle={trip.name} caption={formatRange(trip.startDate, trip.endDate)} />}>
+    <Screen testID="screen-summary" header={<PhotoHeader screen="summary" start={<MenuButton />} title="סיכום הטיול" subtitle={trip.name} caption={formatRange(trip.startDate, trip.endDate)} />}>
       <View style={styles.metrics}>
         <View style={[styles.metric, styles.metricTotal]} testID="summary-total">
           <Row gap={6}>

@@ -95,7 +95,7 @@ export function SettingsScreen() {
     ]);
 
   return (
-    <Screen testID="screen-settings" header={<PhotoHeader compact start={<MenuButton />} title={he.tabs.settings} subtitle="ניהול פרטי הטיול והאפליקציה" />}>
+    <Screen testID="screen-settings" header={<PhotoHeader compact screen="settings" start={<MenuButton />} title={he.tabs.settings} subtitle="ניהול פרטי הטיול והאפליקציה" />}>
       <Card>
         <SectionTitle title="פרטי הטיול" icon="airplane" />
         <View style={styles.tripRow}>

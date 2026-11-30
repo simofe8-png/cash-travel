@@ -4,6 +4,7 @@ import { defaultTripId, tripStatus, validateTripDetails, type Trip, type TripDet
 import { isSupportedCurrency, type Money } from '../../domain/money';
 import type { Clock } from '../ports/Clock';
 import type { LedgerRepository } from '../ports/LedgerRepository';
+import type { NoteRepository } from '../ports/NoteRepository';
 import type { ReceiptRepository } from '../ports/ReceiptRepository';
 import type { TripDocumentRepository } from '../ports/TripDocumentRepository';
 import type { TripRepository } from '../ports/TripRepository';
@@ -39,6 +40,7 @@ export class TripService {
     private readonly clock: Clock,
     private readonly receipts?: ReceiptRepository,
     private readonly documents?: TripDocumentRepository,
+    private readonly notes?: Pick<NoteRepository, 'removeForTrip'>,
   ) {}
 
   /** Runs after a trip deletion committed (deleting the released receipt photo and document files). */
@@ -56,6 +58,7 @@ export class TripService {
     const released = this.uow.run((): ReleasedTripFiles => {
       const receipts = this.receipts?.removeForTrip(id) ?? [];
       const documents = this.documents?.removeForTrip(id) ?? [];
+      this.notes?.removeForTrip(id);
       this.ledger.purgeTrip(id);
       this.trips.delete(id);
       if (Number(this.trips.getSetting(CURRENT_TRIP_KEY)) === id) this.trips.setSetting(CURRENT_TRIP_KEY, null);

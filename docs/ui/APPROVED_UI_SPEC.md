@@ -164,3 +164,4 @@ At final UI QA, compare all seven screens together against `approved-ui-composit
 - Navigation: bottom bar = blue `＋` only; ☰ at the top right of each tab screen opens a right-side panel with the destinations and `החלפת טיול` (ADR-0017).
 - Viewer: rotate button in the top bar turns the pages a quarter turn per press (ADR-0017).
 - Documents: "העברה לתיקייה" in the document actions opens a sheet of all places in the trip (top level, folders, indented sub-folders; current place marked) (ADR-0017).
+- Sticky notes (ADR-0018): tilted handwritten notes (Amatic SC) in the photo header of their screen; a small sticky corner on the icon of an action / document / folder, a "פתק" tab on a wallet; big note view with tape, due badge (orange ≤ 3 days, red overdue) and "בוצע – לקלף את הפתק"; editor sheet styled as a sticky note with date and four colours. Mockup canvas: https://claude.ai/artifact/F4TGKz6oW6Cq43hsojnQNK (private to the owner).

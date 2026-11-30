@@ -59,7 +59,7 @@ export function JournalScreen() {
   ].filter(Boolean) as { key: string; label: string; clear: () => void }[];
 
   return (
-    <Screen testID="screen-journal" header={<PhotoHeader compact start={<MenuButton />} title="יומן הפעולות" subtitle="כל ההוצאות, ההמרות והמשיכות במקום אחד" />}>
+    <Screen testID="screen-journal" header={<PhotoHeader compact screen="journal" start={<MenuButton />} title="יומן הפעולות" subtitle="כל ההוצאות, ההמרות והמשיכות במקום אחד" />}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.segments}>
         {SEGMENTS.map((g) => {
           const selected = type === g.type;

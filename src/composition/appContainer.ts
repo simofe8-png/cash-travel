@@ -37,6 +37,7 @@ export function getAppServices(): AppServices {
       // Bounded startup reconciliation of receipt/document files (never touches financial data).
       instance.receiptService.cleanup();
       instance.documentService.cleanup();
+      instance.noteService.cleanup();
       expoPdfExporter.cleanup();
     } catch {
       // Non-critical; retried next start.

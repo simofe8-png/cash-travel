@@ -55,6 +55,7 @@ describe('core schema (migration 0001)', () => {
       'document_folders',
       'fx_rates',
       'ledger_entries',
+      'notes',
       'receipts',
       'schema_migrations',
       'transaction_history',

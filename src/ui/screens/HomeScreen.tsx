@@ -8,6 +8,7 @@ import { useQuery } from '../AppContext';
 import { ActionRow } from '../components/ActionRow';
 import { Flag } from '../components/Flag';
 import { MenuButton, useOpenTrips } from '../components/AppMenu';
+import { NoteTab, useNotes } from '../components/notes';
 import { HeaderButton, PhotoHeader } from '../components/PhotoHeader';
 import { AppText, Button, Card, EmptyState, Icon, LinkText, MoneyText, Row, Screen, SectionTitle } from '../components/primitives';
 import { formatMoney, formatRange } from '../format';
@@ -46,6 +47,7 @@ function tripDayLine(start: string, end: string, today: string): string {
 
 export function HomeScreen() {
   const openTrips = useOpenTrips();
+  const notes = useNotes();
   const data = useQuery((s) => {
     const trip = s.tripService.currentTrip();
     if (!trip) return null;
@@ -74,6 +76,7 @@ export function HomeScreen() {
           caption={formatRange(trip.startDate, trip.endDate)}
           onTitlePress={openTrips}
           titleTestID="home-trip"
+          screen="home"
           start={<MenuButton />}
           end={<HeaderButton icon="cog-outline" label="הגדרות" onPress={() => router.push('/settings')} testID="home-settings" />}
         />
@@ -85,7 +88,13 @@ export function HomeScreen() {
         ) : (
           <View style={styles.wallets}>
             {wallets.map((w) => (
-              <View key={w.currency} style={[styles.wallet, w.negative && styles.walletNegative]} testID={`wallet-${w.currency}`}>
+              <Pressable
+                key={w.currency}
+                onLongPress={notes ? () => notes.stick({ type: 'WALLET', key: w.currency }, `ארנק ${w.currency}`) : undefined}
+                delayLongPress={450}
+                accessibilityLabel={`ארנק ${w.currency}`}
+                style={[styles.wallet, w.negative && styles.walletNegative]}
+                testID={`wallet-${w.currency}`}>
                 <View style={styles.walletTop}>
                   <Row gap={6}>
                     <Flag currency={w.currency} />
@@ -99,7 +108,8 @@ export function HomeScreen() {
                   </AppText>
                   <AppText variant="label">{formatMoney(w.opening)}</AppText>
                 </View>
-              </View>
+                <NoteTab anchor={{ type: 'WALLET', key: w.currency }} big style={styles.walletTab} />
+              </Pressable>
             ))}
           </View>
         )}
@@ -159,6 +169,7 @@ export function HomeScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  walletTab: { top: -10, end: 10 },
   wallets: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   wallet: { flexGrow: 1, flexBasis: '30%', minWidth: 100, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, overflow: 'hidden', backgroundColor: colors.surface },
   walletNegative: { borderColor: colors.danger, backgroundColor: colors.dangerSoft },

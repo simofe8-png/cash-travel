@@ -26,6 +26,7 @@ Owner-approved extensions after V1 (each with an ADR and device evidence in `doc
 - Receipt import from a file — PDF/JPG/PNG/HEIC — next to camera capture (ADR-0015, migration 0005).
 - Folders and sub-folders in trip documents; the tab bar "+" opens a Documents add menu on that tab (ADR-0016, migration 0006).
 - ☰ menu at the top right (the bottom bar keeps only the blue "+"; trip switching in the menu), moving documents between folders, and a rotate button in the document viewer (ADR-0017, no migration).
+- Sticky notes: long press a screen header, an action, a wallet, a document or a folder (or ☰ → "פתק למסך הזה") to stick a note, optionally with a due date; "כל הפתקים" in the ☰ menu (ADR-0018, migration 0007).
 Further references:
 - `docs/ui/APPROVED_UI_SPEC.md` + `docs/ui/references/` — approved visual contract; `docs/ui/ASSETS.md` — bundled asset provenance.
 - `docs/ENVIRONMENT.md` — toolchain, commands, device workflow.

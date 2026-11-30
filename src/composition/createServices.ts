@@ -16,6 +16,7 @@ import type { ReceiptCamera, ReceiptStore } from '../application/ports/ReceiptSt
 import type { SqlDatabase } from '../application/ports/SqlDatabase';
 import { IntegrityService } from '../application/integrity/IntegrityService';
 import { JournalService } from '../application/journal/JournalService';
+import { NoteService } from '../application/notes/NoteService';
 import { TripReportService } from '../application/report/TripReportService';
 import { ReceiptService } from '../application/receipts/ReceiptService';
 import { ReportingService } from '../application/reporting/ReportingService';
@@ -30,6 +31,7 @@ import { SqliteFxRateRepository } from '../data/SqliteFxRateRepository';
 import { SqliteIntegrityQueries } from '../data/SqliteIntegrityQueries';
 import { SqliteJournalQueries } from '../data/SqliteJournalQueries';
 import { SqliteLedgerRepository } from '../data/SqliteLedgerRepository';
+import { SqliteNoteRepository } from '../data/SqliteNoteRepository';
 import { SqliteReceiptRepository } from '../data/SqliteReceiptRepository';
 import { SqliteReportingQueries } from '../data/SqliteReportingQueries';
 import { SqliteTripDocumentRepository } from '../data/SqliteTripDocumentRepository';
@@ -74,7 +76,9 @@ export function createServices(db: SqlDatabase, clock: Clock, platform: Platform
   const documentRepo = new SqliteTripDocumentRepository(db);
   const documentService = new DocumentService(documentRepo, platform.documentStore, platform.documentSource, platform.documentRenderer, uow, clock);
 
-  const tripService = new TripService(trips, ledger, uow, clock, receiptRepo, documentRepo);
+  const noteRepo = new SqliteNoteRepository(db);
+  const noteService = new NoteService(noteRepo, clock);
+  const tripService = new TripService(trips, ledger, uow, clock, receiptRepo, documentRepo, noteRepo);
   // Deleting a trip also deletes its receipt photos and document files, after the delete commits.
   tripService.addPurgeHook((released) => {
     receiptService.deleteFiles(released.receipts);
@@ -108,6 +112,7 @@ export function createServices(db: SqlDatabase, clock: Clock, platform: Platform
     integrityService: new IntegrityService(new SqliteIntegrityQueries(db), ledger),
     receiptService,
     documentService,
+    noteService,
     appLockService: new AppLockService(trips, platform.deviceAuth),
   };
 }

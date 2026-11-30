@@ -7,6 +7,7 @@ import { useApp, useQuery } from '../AppContext';
 import { formatRange } from '../format';
 import { he } from '../i18n/he';
 import { colors, radius, rtlRoot, shadow, space } from '../theme/tokens';
+import { SCREEN_NAME, useNotes } from './notes';
 import { HeaderButton } from './PhotoHeader';
 import { AppText, Button, Icon, type IconName } from './primitives';
 import { Sheet } from './Sheet';
@@ -39,6 +40,7 @@ export function AppMenuProvider({ children }: { children: ReactNode }) {
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
   const { services, notifyChanged } = useApp();
+  const notes = useNotes();
   const [open, setOpen] = useState(false);
   const [tripsOpen, setTripsOpen] = useState(false);
   const api = useMemo<AppMenuApi>(() => ({ openMenu: () => setOpen(true), openTrips: () => setTripsOpen(true) }), []);
@@ -80,6 +82,40 @@ export function AppMenuProvider({ children }: { children: ReactNode }) {
               );
             })}
             <View style={styles.divider} />
+            {notes && current ? (
+              <Pressable
+                testID="menu-note-here"
+                accessibilityRole="button"
+                accessibilityLabel="פתק למסך הזה"
+                onPress={() => {
+                  setOpen(false);
+                  const screen = current === 'index' ? 'home' : (current as 'journal' | 'documents' | 'summary' | 'settings');
+                  notes.stick({ type: 'SCREEN', key: screen }, `מסך ${SCREEN_NAME[screen]}`);
+                }}
+                style={({ pressed }) => [styles.item, pressed && { opacity: 0.7 }]}>
+                <Icon name="note-plus-outline" color={colors.ink} size={26} />
+                <Text style={styles.label} numberOfLines={1}>
+                  פתק למסך הזה
+                </Text>
+              </Pressable>
+            ) : null}
+            {notes ? (
+              <Pressable
+                testID="menu-notes-all"
+                accessibilityRole="button"
+                accessibilityLabel={`כל הפתקים, ${notes.all.length}`}
+                onPress={() => {
+                  setOpen(false);
+                  notes.openAll();
+                }}
+                style={({ pressed }) => [styles.item, pressed && { opacity: 0.7 }]}>
+                <Icon name="note-multiple-outline" color={colors.ink} size={26} />
+                <Text style={[styles.label, styles.flexLabel]} numberOfLines={1}>
+                  כל הפתקים
+                </Text>
+                {notes.all.length ? <Text style={styles.count}>{notes.all.length}</Text> : null}
+              </Pressable>
+            ) : null}
             <Pressable
               testID="menu-switch-trip"
               accessibilityRole="button"
@@ -148,6 +184,8 @@ const styles = StyleSheet.create({
   itemActive: { backgroundColor: colors.primarySoft },
   label: { fontSize: 18, fontWeight: '500', color: colors.ink },
   labelActive: { fontWeight: '700', color: colors.primary },
+  flexLabel: { flex: 1 },
+  count: { minWidth: 24, textAlign: 'center', fontSize: 12, fontWeight: '800', color: '#fff', backgroundColor: '#FF8A00', borderRadius: 12, paddingHorizontal: 6, overflow: 'hidden' },
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.line, marginVertical: space.sm },
   tripOption: { padding: space.md, borderRadius: radius.sm, gap: 2, backgroundColor: colors.surface },
   tripSelected: { borderWidth: 1, borderColor: colors.primary },

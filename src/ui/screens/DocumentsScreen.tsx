@@ -6,6 +6,7 @@ import { DocumentImportError, FolderError, type DocumentImportErrorCode, type Fo
 import { localTimeOf } from '../../domain/time';
 import { useApp, useQuery } from '../AppContext';
 import { DocumentViewer } from '../components/DocumentViewer';
+import { NoteTab, useStickNote } from '../components/notes';
 import { MenuButton } from '../components/AppMenu';
 import { PhotoHeader } from '../components/PhotoHeader';
 import { AppText, Button, Card, EmptyState, Field, Icon, IconTile, Row, Screen, type IconName } from '../components/primitives';
@@ -35,10 +36,14 @@ function folderSummary(f: FolderView): string {
 }
 
 function FolderRow({ folder, last, onOpen, onMore }: { folder: FolderView; last: boolean; onOpen: () => void; onMore: () => void }) {
+  const stick = useStickNote({ type: 'FOLDER', key: folder.id }, `תיקייה: ${folder.name}`);
   return (
     <View style={[styles.row, !last && styles.rowDivider]}>
-      <Pressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={`פתיחת התיקייה ${folder.name}`} testID={`folder-${folder.id}`} style={({ pressed }) => [styles.rowMain, pressed && { opacity: 0.7 }]}>
-        <IconTile icon="folder" color={FOLDER_COLOR} />
+      <Pressable onPress={onOpen} onLongPress={stick} delayLongPress={450} accessibilityRole="button" accessibilityLabel={`פתיחת התיקייה ${folder.name}`} testID={`folder-${folder.id}`} style={({ pressed }) => [styles.rowMain, pressed && { opacity: 0.7 }]}>
+        <View>
+          <IconTile icon="folder" color={FOLDER_COLOR} />
+          <NoteTab anchor={{ type: 'FOLDER', key: folder.id }} style={styles.tab} />
+        </View>
         <View style={styles.flex}>
           <AppText style={styles.name} numberOfLines={2}>
             {folder.name}
@@ -56,15 +61,21 @@ function FolderRow({ folder, last, onOpen, onMore }: { folder: FolderView; last:
 }
 
 function DocumentRow({ doc, last, onOpen, onMore }: { doc: TripDocumentView; last: boolean; onOpen: () => void; onMore: () => void }) {
+  const stick = useStickNote({ type: 'DOCUMENT', key: doc.id }, `מסמך: ${doc.displayName}`);
   return (
     <View style={[styles.row, !last && styles.rowDivider]}>
       <Pressable
         onPress={onOpen}
+        onLongPress={stick}
+        delayLongPress={450}
         accessibilityRole="button"
         accessibilityLabel={`פתיחת ${doc.displayName}`}
         testID={`document-${doc.id}`}
         style={({ pressed }) => [styles.rowMain, pressed && { opacity: 0.7 }]}>
-        <IconTile icon={doc.isImage ? 'file-image-outline' : 'file-pdf-box'} color={doc.isImage ? colors.primary : colors.danger} />
+        <View>
+          <IconTile icon={doc.isImage ? 'file-image-outline' : 'file-pdf-box'} color={doc.isImage ? colors.primary : colors.danger} />
+          <NoteTab anchor={{ type: 'DOCUMENT', key: doc.id }} style={styles.tab} />
+        </View>
         <View style={styles.flex}>
           <AppText style={styles.name} numberOfLines={2}>
             {doc.displayName}
@@ -265,7 +276,7 @@ export function DocumentsScreen() {
   const rows = listing.folders.length + listing.documents.length;
 
   return (
-    <Screen testID="screen-documents" header={<PhotoHeader compact start={<MenuButton />} title={he.tabs.documents} subtitle="כרטיסים, הזמנות ומסמכים לטיול" />}>
+    <Screen testID="screen-documents" header={<PhotoHeader compact screen="documents" start={<MenuButton />} title={he.tabs.documents} subtitle="כרטיסים, הזמנות ומסמכים לטיול" />}>
       {listing.folder ? (
         <Row gap={space.sm} style={styles.crumbs}>
           <Pressable onPress={() => setFolderId(listing.folder?.parentId ?? null)} accessibilityRole="button" accessibilityLabel="חזרה לתיקייה הקודמת" hitSlop={8} testID="documents-up" style={styles.up}>
@@ -418,6 +429,7 @@ const styles = StyleSheet.create({
   rowDivider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
   rowMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.sm },
   name: { fontWeight: '600' },
+  tab: { top: -6, start: -6 },
   more: { width: touch, height: touch, alignItems: 'center', justifyContent: 'center' },
   action: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: touch + 4, paddingHorizontal: space.xs },
 });
