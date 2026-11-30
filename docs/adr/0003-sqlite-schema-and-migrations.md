@@ -77,3 +77,4 @@ columns absent, estimate/actual consistency, FX cache uniqueness, receipt path c
 | 0005 | receipt_files | `receipts.mime_type` (existing rows `image/jpeg`) | 0015 |
 | 0006 | document_folders | `document_folders` (two levels, same trip, fixed place) + `trip_documents.folder_id` | 0016 |
 | 0007 | notes | `notes` (sticky notes; screen notes without a trip, others per trip) | 0018 |
+| 0008 | note_layout | `notes.pos_x`, `pos_y`, `scale`, `collapsed` (movable, resizable, foldable notes) | 0018 |

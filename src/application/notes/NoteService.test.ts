@@ -108,3 +108,30 @@ describe('NoteService', () => {
     expect(JSON.stringify(s.db.all('SELECT * FROM ledger_entries'))).toBe(before);
   });
 });
+
+describe('note layout (move, size, fold)', () => {
+  it('screen notes move (clamped fractions); size is clamped; folding; content timestamp unchanged', () => {
+    const { s, a, b, ns } = setup();
+    const id = ns.stick(a, { type: 'SCREEN', key: 'home' }, { text: 'move me', scale: 1.4 });
+    const before = ns.get(a, id)!;
+    expect(before).toMatchObject({ scale: 1.4, posX: null, posY: null, collapsed: false });
+    ns.move(b, id, 0.25, 1.5); // screen notes belong to every trip
+    ns.resize(a, id, 9);
+    ns.setCollapsed(a, id, true);
+    expect(ns.get(a, id)).toMatchObject({ posX: 0.25, posY: 1.5, scale: 2.2, collapsed: true, updatedAt: before.updatedAt });
+    ns.move(a, id, -3, 99);
+    ns.resize(a, id, 0.1);
+    expect(ns.get(a, id)).toMatchObject({ posX: 0, posY: 20, scale: 0.6 });
+    expect(s.db.get<{ n: number }>('SELECT COUNT(*) AS n FROM notes')!.n).toBe(1);
+  });
+
+  it('only screen notes move; editing keeps place and sets size', () => {
+    const { a, ns } = setup();
+    const w = ns.stick(a, { type: 'WALLET', key: 'THB' }, { text: 'wallet' });
+    expect(() => ns.move(a, w, 0.1, 0.1)).toThrow(NoteError);
+    const id = ns.stick(a, { type: 'SCREEN', key: 'journal' }, { text: 'x' });
+    ns.move(a, id, 0.5, 0.5);
+    ns.edit(a, id, { text: 'y', scale: 0.75 });
+    expect(ns.get(a, id)).toMatchObject({ text: 'y', scale: 0.75, posX: 0.5, posY: 0.5 });
+  });
+});

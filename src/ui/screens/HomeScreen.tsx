@@ -8,7 +8,7 @@ import { useQuery } from '../AppContext';
 import { ActionRow } from '../components/ActionRow';
 import { Flag } from '../components/Flag';
 import { MenuButton, useOpenTrips } from '../components/AppMenu';
-import { NoteTab, useNotes } from '../components/notes';
+import { NoteTab, ScreenNotes, useNotes } from '../components/notes';
 import { HeaderButton, PhotoHeader } from '../components/PhotoHeader';
 import { AppText, Button, Card, EmptyState, Icon, LinkText, MoneyText, Row, Screen, SectionTitle } from '../components/primitives';
 import { formatMoney, formatRange } from '../format';
@@ -68,7 +68,7 @@ export function HomeScreen() {
 
   return (
     <Screen
-      testID="screen-home"
+      testID="screen-home" overlay={<ScreenNotes screen="home" />}
       header={
         <PhotoHeader
           title={trip.name}

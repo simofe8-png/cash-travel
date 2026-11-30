@@ -11,7 +11,7 @@ describe('migration 0007 notes', () => {
     migrate(db, MIGRATIONS.slice(0, 6), () => T);
     db.run(`INSERT INTO trips (id, name, start_date, end_date, created_at, updated_at) VALUES (1, 'Rome', '2026-11-01', '2026-11-10', ?, ?)`, [T, T]);
     const trips = db.all('SELECT * FROM trips');
-    expect(migrate(db, MIGRATIONS, () => T).applied).toEqual([7]);
+    expect(migrate(db, MIGRATIONS.slice(0, 7), () => T).applied).toEqual([7]);
     expect(db.all('SELECT * FROM trips')).toEqual(trips);
     expect(db.all('SELECT * FROM notes')).toEqual([]);
   });
@@ -31,5 +31,20 @@ describe('migration 0007 notes', () => {
     expect(() => ins(null, 'SCREEN', 'home', 'x', '2026-02-30')).toThrow(/CHECK/);
     expect(() => ins(null, 'SCREEN', 'home', 'x', null, 'RED')).toThrow(/CHECK/);
     expect(() => ins(9, 'WALLET', 'THB')).toThrow(/FOREIGN KEY/);
+  });
+});
+
+describe('migration 0008 note_layout', () => {
+  it('existing notes become medium, unplaced and unfolded; layout values are constrained', () => {
+    const db = new NodeSqliteDatabase();
+    migrate(db, MIGRATIONS.slice(0, 7), () => T);
+    db.run(`INSERT INTO notes (trip_id, anchor_type, anchor_key, text, color, created_at, updated_at) VALUES (NULL, 'SCREEN', 'home', 'old', 'YELLOW', ?, ?)`, [T, T]);
+    expect(migrate(db, MIGRATIONS, () => T).applied).toEqual([8]);
+    expect(db.all('SELECT text, pos_x, pos_y, scale, collapsed FROM notes')).toEqual([{ text: 'old', pos_x: null, pos_y: null, scale: 1, collapsed: 0 }]);
+    expect(() => db.run('UPDATE notes SET pos_x = 1.5')).toThrow(/CHECK/);
+    expect(() => db.run('UPDATE notes SET pos_y = -1')).toThrow(/CHECK/);
+    expect(() => db.run('UPDATE notes SET scale = 3')).toThrow(/CHECK/);
+    expect(() => db.run('UPDATE notes SET collapsed = 2')).toThrow(/CHECK/);
+    expect(() => db.run('UPDATE notes SET pos_x = 0.4, pos_y = 2.5, scale = 1.4, collapsed = 1')).not.toThrow();
   });
 });

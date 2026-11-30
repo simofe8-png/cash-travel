@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { NoteScreen } from '../../domain/note';
 import { colors, headerOverlap, space } from '../theme/tokens';
-import { SCREEN_NAME, ScreenNotes, useStickNote } from './notes';
+import { SCREEN_NAME, useStickNote } from './notes';
 import { Icon, type IconName } from './primitives';
 
 // CC0 photo (Ko Phi Phi Le, by Renek78, Wikimedia Commons) — see docs/ui/ASSETS.md.
@@ -36,7 +36,7 @@ export function PhotoHeader(props: {
   strong?: boolean;
   onTitlePress?: () => void;
   titleTestID?: string;
-  /** Tab screens: shows the screen's sticky notes; a long press on the photo sticks a new one (ADR-0018). */
+  /** Tab screens: a long press on the photo sticks a note on this screen (ADR-0018). */
   screen?: NoteScreen;
 }) {
   const stick = useStickNote({ type: 'SCREEN', key: props.screen ?? 'home' }, props.screen ? `מסך ${SCREEN_NAME[props.screen]}` : '');
@@ -76,7 +76,6 @@ export function PhotoHeader(props: {
         )}
         <View style={[styles.side, styles.sideEnd]}>{props.end}</View>
       </View>
-      {props.screen ? <ScreenNotes screen={props.screen} /> : null}
     </ImageBackground>
   );
 }

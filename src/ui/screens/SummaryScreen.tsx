@@ -5,6 +5,7 @@ import type { Total } from '../../domain/reporting';
 import { tripDayCount, tripDayNumber } from '../../domain/trip';
 import { useQuery } from '../AppContext';
 import { Flag } from '../components/Flag';
+import { ScreenNotes } from '../components/notes';
 import { MenuButton } from '../components/AppMenu';
 import { PhotoHeader } from '../components/PhotoHeader';
 import { AppText, Button, Card, EmptyState, Icon, MoneyText, Row, Screen, SectionTitle } from '../components/primitives';
@@ -62,7 +63,7 @@ export function SummaryScreen() {
   const pct = (x: number) => `${Math.round(share(x, totalMinor) * 100)}%`;
 
   return (
-    <Screen testID="screen-summary" header={<PhotoHeader screen="summary" start={<MenuButton />} title="סיכום הטיול" subtitle={trip.name} caption={formatRange(trip.startDate, trip.endDate)} />}>
+    <Screen testID="screen-summary" overlay={<ScreenNotes screen="summary" />} header={<PhotoHeader screen="summary" start={<MenuButton />} title="סיכום הטיול" subtitle={trip.name} caption={formatRange(trip.startDate, trip.endDate)} />}>
       <View style={styles.metrics}>
         <View style={[styles.metric, styles.metricTotal]} testID="summary-total">
           <Row gap={6}>

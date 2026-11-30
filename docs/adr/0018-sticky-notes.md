@@ -41,3 +41,21 @@ isolation; ordering and places; deleted things, cleanup, trip deletion; no ledge
 `src/data/db/notesMigration.test.ts`, `src/data/db/schema.test.ts`, `src/ui/components/notes.test.tsx` (long press on
 header / action / wallet / document / folder, menu entries, open, edit, peel off, delete with confirmation, paging,
 overdue label). Device evidence in `docs/PROJECT_STATE.md`.
+
+## Revision (2026-11-30, owner decisions) — movable, resizable notes
+- **Screen notes live on the page** ("on the page": they scroll with the content), not in the header. Hold
+  (250 ms) and drag to move — a quick swipe still scrolls the page; the place is saved as fractions (x of the page
+  width, y of the window height) so it lands in a similar spot on other phones. Default place: right side, about
+  17 % down. Double tap folds a note into a small tab at the right edge; tapping the tab unfolds it.
+- **Size:** the editor offers קטן / בינוני / גדול (scale 0.75 / 1 / 1.4; medium is about half of the first version's
+  text); on the page a pinch or the corner handle resizes it continuously (0.6–2.2). Note and text scale together;
+  the opened note shows its text at the note's size.
+- **Opened note:** ✓ בוצע, ✎ עריכה, 🗑 מחיקה are printed on the paper at its bottom.
+- **Data:** migration 0008 `note_layout` (`pos_x`, `pos_y`, `scale`, `collapsed` with CHECKs; existing notes become
+  medium, unplaced, unfolded). Layout changes do not touch the note's `updated_at`.
+- **Gestures:** react-native-gesture-handler + reanimated (already approved for the viewer). The app root is now a
+  `GestureHandlerRootView` and `Screen` scrolls with gesture-handler's `ScrollView`, so an active note drag cancels
+  the page scroll. No new dependency; fingerprint unchanged → OTA.
+- **Verification:** `src/data/db/notesMigration.test.ts` (0008), `src/application/notes/NoteService.test.ts`
+  (move/resize/fold, clamping, only screen notes move), `src/ui/components/notes.test.tsx` (tap, hold-and-drag to an
+  exact place, pinch, corner handle, double-tap fold/unfold, size chooser, buttons on the paper).

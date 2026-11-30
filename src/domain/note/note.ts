@@ -20,6 +20,20 @@ export type NoteColor = (typeof NOTE_COLORS)[number];
 
 export const MAX_NOTE_LENGTH = 500;
 
+/** Note size: a scale factor (1 = medium). The size chooser sets a preset; pinch / corner drag set any value in range. */
+export const NOTE_SCALE = { min: 0.6, max: 2.2 } as const;
+export const NOTE_SIZE_PRESETS = { SMALL: 0.75, MEDIUM: 1, LARGE: 1.4 } as const;
+export type NoteSize = keyof typeof NOTE_SIZE_PRESETS;
+
+export function clampNoteScale(s: number): number {
+  return Math.round(Math.min(NOTE_SCALE.max, Math.max(NOTE_SCALE.min, s)) * 100) / 100;
+}
+
+/** The preset a scale matches, or null for a custom size. */
+export function presetOf(scale: number): NoteSize | null {
+  return (Object.keys(NOTE_SIZE_PRESETS) as NoteSize[]).find((k) => Math.abs(NOTE_SIZE_PRESETS[k] - scale) < 0.01) ?? null;
+}
+
 /** Trims and collapses blank runs; keeps line breaks (up to one empty line). Null when nothing is left. */
 export function normalizeNoteText(input: string): string | null {
   const s = input

@@ -1,23 +1,30 @@
 import { useFonts } from 'expo-font';
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
-import { Alert, Animated, Modal, Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Alert, Animated, Modal, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import Reanimated, { runOnJS, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { PlacedNoteView } from '../../application/notes/NoteService';
 import { money } from '../../domain/money';
-import { dueLabel, MAX_NOTE_LENGTH, NOTE_COLORS, type NoteAnchor, type NoteColor, type NoteScreen } from '../../domain/note';
+import { dueLabel, MAX_NOTE_LENGTH, NOTE_COLORS, NOTE_SCALE, NOTE_SIZE_PRESETS, presetOf, type NoteAnchor, type NoteColor, type NoteScreen, type NoteSize } from '../../domain/note';
 import { useApp, useQuery } from '../AppContext';
 import { formatDateNumeric, formatMoney, ltr } from '../format';
 import { he } from '../i18n/he';
 import { colors, radius, rtlRoot, space } from '../theme/tokens';
 import { DateField } from './pickers';
-import { AppText, Button, Chip } from './primitives';
+import { AppText, Button, Chip, Icon, type IconName } from './primitives';
 import { Sheet } from './Sheet';
 
 /** Sticky notes (ADR-0018): long-press anything to stick a note on it; notes show where they are stuck. */
 
 const PAPER: Record<NoteColor, string> = { YELLOW: '#FFE066', PINK: '#FF9EBB', GREEN: '#9BE7A8', BLUE: '#9FD3FF' };
 const COLOR_NAME: Record<NoteColor, string> = { YELLOW: 'צהוב', PINK: 'ורוד', GREEN: 'ירוק', BLUE: 'תכלת' };
+const SIZE_NAME: Record<NoteSize, string> = { SMALL: 'קטן', MEDIUM: 'בינוני', LARGE: 'גדול' };
+/** Medium (scale 1) text sizes: about half of the first version (owner). */
+const OPEN_TEXT = 22;
+const PAGE_TEXT = 18;
+const PAGE_WIDTH = 132;
 const SOON = '#FFB74D';
 const OVERDUE = '#E5484D';
 const INK = '#3A2A00';
@@ -77,6 +84,9 @@ interface NotesApi {
   stick(anchor: NoteAnchor, where: string): void;
   open(notes: readonly PlacedNoteView[], index?: number): void;
   openAll(): void;
+  move(id: number, posX: number, posY: number): void;
+  resize(id: number, scale: number): void;
+  fold(id: number, collapsed: boolean): void;
 }
 
 const NotesContext = createContext<NotesApi | null>(null);
@@ -90,7 +100,7 @@ export function NotesProvider({ children }: { children: ReactNode }) {
     const trip = s.tripService.currentTrip();
     return trip ? { tripId: trip.id, all: s.noteService.all(trip.id) } : null;
   });
-  const [editor, setEditor] = useState<(Editor & { text: string; due: string | null; color: NoteColor }) | null>(null);
+  const [editor, setEditor] = useState<(Editor & { text: string; due: string | null; color: NoteColor; scale: number }) | null>(null);
   const [viewing, setViewing] = useState<{ ids: number[]; index: number } | null>(null);
   const [allOpen, setAllOpen] = useState(false);
 
@@ -108,11 +118,26 @@ export function NotesProvider({ children }: { children: ReactNode }) {
     () => ({
       notesOn: (a) => byAnchor.get(keyOf(a)) ?? [],
       all: data?.all ?? [],
-      stick: (anchor, where) => setEditor({ anchor, where, noteId: null, text: '', due: null, color: 'YELLOW' }),
+      stick: (anchor, where) => setEditor({ anchor, where, noteId: null, text: '', due: null, color: 'YELLOW', scale: NOTE_SIZE_PRESETS.MEDIUM }),
       open: (notes, index = 0) => notes.length && setViewing({ ids: notes.map((n) => n.id), index }),
       openAll: () => setAllOpen(true),
+      move: (id, x, y) => {
+        if (!data) return;
+        services.noteService.move(data.tripId, id, x, y);
+        notifyChanged();
+      },
+      resize: (id, scale) => {
+        if (!data) return;
+        services.noteService.resize(data.tripId, id, scale);
+        notifyChanged();
+      },
+      fold: (id, collapsed) => {
+        if (!data) return;
+        services.noteService.setCollapsed(data.tripId, id, collapsed);
+        notifyChanged();
+      },
     }),
-    [byAnchor, data],
+    [byAnchor, data, services, notifyChanged],
   );
 
   if (!data) return <>{children}</>;
@@ -124,7 +149,7 @@ export function NotesProvider({ children }: { children: ReactNode }) {
   const save = () => {
     if (!editor || !editor.text.trim()) return;
     try {
-      const input = { text: editor.text, dueDate: editor.due, color: editor.color };
+      const input = { text: editor.text, dueDate: editor.due, color: editor.color, scale: editor.scale };
       if (editor.noteId !== null) ns.edit(tripId, editor.noteId, input);
       else ns.stick(tripId, editor.anchor, input);
       setEditor(null);
@@ -186,6 +211,11 @@ export function NotesProvider({ children }: { children: ReactNode }) {
                 />
               ))}
             </View>
+            <View style={styles.sizes} accessibilityRole="radiogroup" accessibilityLabel="גודל הפתק">
+              {(Object.keys(NOTE_SIZE_PRESETS) as NoteSize[]).map((k) => (
+                <Chip key={k} label={SIZE_NAME[k]} selected={presetOf(editor.scale) === k} onPress={() => setEditor({ ...editor, scale: NOTE_SIZE_PRESETS[k] })} testID={`note-size-${k}`} />
+              ))}
+            </View>
             <Button label={editor.noteId !== null ? he.common.save : 'הדבקה'} icon="note-plus-outline" onPress={save} disabled={!editor.text.trim()} testID="note-save" />
           </>
         ) : null}
@@ -201,7 +231,7 @@ export function NotesProvider({ children }: { children: ReactNode }) {
           onDone={() => peel(current)}
           onEdit={() => {
             setViewing(null);
-            setEditor({ anchor: null, noteId: current.id, where: placeLabel(current), text: current.text, due: current.dueDate, color: current.color });
+            setEditor({ anchor: null, noteId: current.id, where: placeLabel(current), text: current.text, due: current.dueDate, color: current.color, scale: current.scale });
           }}
           onDelete={() =>
             Alert.alert('מחיקת פתק', 'הפתק יימחק. לא ניתן לבטל פעולה זו.', [
@@ -244,7 +274,17 @@ export function NotesProvider({ children }: { children: ReactNode }) {
   );
 }
 
-/** A note opened big, with Done (peels it off), Edit and Delete. */
+/** A small button printed on the note paper. */
+function PaperButton({ icon, label, ink, onPress, testID }: { icon: IconName; label: string; ink: string; onPress: () => void; testID: string }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} testID={testID} hitSlop={6} style={({ pressed }) => [styles.paperButton, { borderColor: ink }, pressed && { opacity: 0.6 }]}>
+      <Icon name={icon} size={18} color={ink} />
+      <Text style={[styles.paperButtonText, { color: ink }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+/** A note opened big, with Done (peels it off), Edit and Delete on the paper. */
 function NoteViewer(props: {
   note: PlacedNoteView;
   position: { index: number; count: number } | null;
@@ -279,7 +319,7 @@ function NoteViewer(props: {
             </Text>
           </View>
           <View style={styles.bigBody}>
-            <NoteText size={42} color={inkOf(note)}>
+            <NoteText size={Math.round(OPEN_TEXT * note.scale)} color={inkOf(note)}>
               {note.text}
             </NoteText>
           </View>
@@ -288,48 +328,146 @@ function NoteViewer(props: {
               <Text style={[styles.bigPlace, { color: inkOf(note) }]}>{`פתק ${props.position.index + 1} מתוך ${props.position.count} · הבא`}</Text>
             </Pressable>
           ) : null}
-        </Animated.View>
-        {!peeling ? (
-          <View style={styles.actions}>
-            <Button label="בוצע – לקלף את הפתק" icon="check" onPress={done} testID="note-done" />
-            <View style={styles.actionRow}>
-              <View style={styles.flex}>
-                <Button label={he.common.edit} tone="secondary" onPress={props.onEdit} testID="note-edit" />
-              </View>
-              <View style={styles.flex}>
-                <Button label={he.common.delete} tone="danger" onPress={props.onDelete} testID="note-delete" />
-              </View>
+          {!peeling ? (
+            <View style={styles.paperActions}>
+              <PaperButton icon="check" label="בוצע" ink={inkOf(note)} onPress={done} testID="note-done" />
+              <PaperButton icon="pencil-outline" label={he.common.edit} ink={inkOf(note)} onPress={props.onEdit} testID="note-edit" />
+              <PaperButton icon="trash-can-outline" label={he.common.delete} ink={inkOf(note)} onPress={props.onDelete} testID="note-delete" />
             </View>
-          </View>
-        ) : null}
+          ) : null}
+        </Animated.View>
       </View>
     </Modal>
   );
 }
 
-/** Small sticky notes in a screen's photo header (screen notes); tap opens them. */
+/**
+ * Screen notes float on their page ("on the page": they scroll with the content). Hold and drag to move, pinch or
+ * drag the corner to resize, tap to open, double tap to fold into a small tab at the edge (ADR-0018).
+ */
 export function ScreenNotes({ screen }: { screen: NoteScreen }) {
   const notes = useNotes();
+  const { height: winH } = useWindowDimensions();
+  const [pageW, setPageW] = useState(0);
   const list = notes?.notesOn({ type: 'SCREEN', key: screen }) ?? [];
   if (!notes || list.length === 0) return null;
+  const onLayout = (e: LayoutChangeEvent) => setPageW(Math.round(e.nativeEvent.layout.width));
   return (
-    <View style={styles.screenNotes} testID={`screen-notes-${screen}`}>
-      {list.map((n, i) => (
-        <Pressable
-          key={n.id}
-          onPress={() => notes.open(list, i)}
-          accessibilityRole="button"
-          accessibilityLabel={`פתק: ${n.text}`}
-          testID={`note-${n.id}`}
-          style={[styles.smallNote, { backgroundColor: paperOf(n), transform: [{ rotate: i % 2 ? '2.5deg' : '-3deg' }] }]}>
-          <View style={styles.smallTape} />
-          <NoteText size={24} color={inkOf(n)} lines={3}>
-            {n.text}
-          </NoteText>
-          <DueBadge note={n} />
-        </Pressable>
-      ))}
+    <View style={StyleSheet.absoluteFill} pointerEvents="box-none" onLayout={onLayout} testID={`screen-notes-${screen}`}>
+      {pageW > 0
+        ? list.map((n, i) =>
+            n.collapsed ? (
+              <Pressable
+                key={n.id}
+                onPress={() => notes.fold(n.id, false)}
+                accessibilityRole="button"
+                accessibilityLabel={`פתק מקופל: ${n.text}. לחיצה לפתיחה`}
+                testID={`note-folded-${n.id}`}
+                style={[styles.folded, { top: defaultY(n, i, winH), backgroundColor: paperOf(n) }]}>
+                <Icon name="note-outline" size={16} color={inkOf(n)} />
+              </Pressable>
+            ) : (
+              <FloatingNote key={`${n.id}:${n.posX}:${n.posY}:${n.scale}:${pageW}`} note={n} index={i} pageW={pageW} winH={winH} onOpen={() => notes.open(list, i)} />
+            ),
+          )
+        : null}
     </View>
+  );
+}
+
+const defaultY = (n: PlacedNoteView, i: number, winH: number) => (n.posY !== null ? n.posY * winH : winH * 0.17 + i * 120);
+
+function FloatingNote({ note, index, pageW, winH, onOpen }: { note: PlacedNoteView; index: number; pageW: number; winH: number; onOpen: () => void }) {
+  const notes = useNotes()!;
+  const x0 = note.posX !== null ? note.posX * pageW : Math.max(0, pageW - PAGE_WIDTH * note.scale - 20 - (index % 2) * 24);
+  const y0 = defaultY(note, index, winH);
+  const tx = useSharedValue(x0);
+  const ty = useSharedValue(y0);
+  const sc = useSharedValue(note.scale);
+  const start = useSharedValue({ x: x0, y: y0, s: note.scale });
+
+  const id = note.id;
+  const commitMove = (x: number, y: number) => notes.move(id, x / pageW, y / winH);
+  const commitSize = (s: number) => notes.resize(id, s);
+  const fold = () => notes.fold(id, true);
+  const min = NOTE_SCALE.min;
+  const max = NOTE_SCALE.max;
+
+  const gestures = useMemo(() => {
+    const pan = Gesture.Pan()
+      .activateAfterLongPress(250)
+      .onStart(() => {
+        start.value = { x: tx.value, y: ty.value, s: sc.value };
+      })
+      .onUpdate((e) => {
+        const w = PAGE_WIDTH * sc.value;
+        tx.value = Math.min(Math.max(0, start.value.x + e.translationX), Math.max(0, pageW - w));
+        ty.value = Math.max(0, start.value.y + e.translationY);
+      })
+      .onEnd(() => {
+        runOnJS(commitMove)(tx.value, ty.value);
+      })
+      .withTestId(`note-drag-${id}`);
+    const pinch = Gesture.Pinch()
+      .onStart(() => {
+        start.value = { x: tx.value, y: ty.value, s: sc.value };
+      })
+      .onUpdate((e) => {
+        sc.value = Math.min(max, Math.max(min, start.value.s * e.scale));
+      })
+      .onEnd(() => {
+        runOnJS(commitSize)(sc.value);
+      })
+      .withTestId(`note-pinch-${id}`);
+    const tap = Gesture.Tap()
+      .onEnd((_e, ok) => {
+        if (ok) runOnJS(onOpen)();
+      })
+      .withTestId(`note-tap-${id}`);
+    const doubleTap = Gesture.Tap()
+      .numberOfTaps(2)
+      .onEnd((_e, ok) => {
+        if (ok) runOnJS(fold)();
+      })
+      .withTestId(`note-doubletap-${id}`);
+    const resizeHandle = Gesture.Pan()
+      .onStart(() => {
+        start.value = { x: tx.value, y: ty.value, s: sc.value };
+      })
+      .onUpdate((e) => {
+        sc.value = Math.min(max, Math.max(min, start.value.s + (e.translationY - e.translationX) / (PAGE_WIDTH * 1.2)));
+      })
+      .onEnd(() => {
+        runOnJS(commitSize)(sc.value);
+      })
+      .withTestId(`note-resize-${id}`);
+    return { main: Gesture.Simultaneous(pinch, Gesture.Race(pan, Gesture.Exclusive(doubleTap, tap))), resizeHandle };
+    // Shared values are stable; the page geometry and the callbacks are what change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pageW, id, onOpen, notes]);
+
+  const tilt = index % 2 ? '2.5deg' : '-3deg';
+  const style = useAnimatedStyle(() => ({ left: tx.value, top: ty.value, transform: [{ scale: sc.value }, { rotate: tilt }] }));
+  return (
+    <GestureDetector gesture={gestures.main}>
+      <Reanimated.View
+        style={[styles.pageNote, { backgroundColor: paperOf(note) }, style]}
+        accessibilityRole="button"
+        accessibilityLabel={`פתק: ${note.text}`}
+        accessibilityHint="לחיצה לפתיחה, לחיצה כפולה לקיפול, החזקה וגרירה להזזה"
+        testID={`note-${id}`}>
+        <View style={styles.smallTape} />
+        <NoteText size={PAGE_TEXT} color={inkOf(note)} lines={4}>
+          {note.text}
+        </NoteText>
+        <DueBadge note={note} />
+        <GestureDetector gesture={gestures.resizeHandle}>
+          <View style={styles.resize} accessibilityLabel="משיכה לשינוי גודל" testID={`note-resize-handle-${id}`}>
+            <Icon name="resize-bottom-right" size={14} color={inkOf(note)} />
+          </View>
+        </GestureDetector>
+      </Reanimated.View>
+    </GestureDetector>
   );
 }
 
@@ -378,8 +516,8 @@ const styles = StyleSheet.create({
   listNote: { padding: space.md, borderRadius: 2, borderBottomLeftRadius: 12, gap: 4, elevation: 2 },
   listMeta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
   listPlace: { fontSize: 12, flexShrink: 1 },
-  viewerRoot: { flex: 1, backgroundColor: 'rgba(15,27,61,0.62)', justifyContent: 'space-between', paddingHorizontal: space.xl },
-  bigNote: { marginTop: space.xl, minHeight: 300, padding: space.xl, paddingTop: space.xl + 6, borderRadius: 3, borderBottomLeftRadius: 28, elevation: 12, gap: space.lg },
+  viewerRoot: { flex: 1, backgroundColor: 'rgba(15,27,61,0.62)', justifyContent: 'center', paddingHorizontal: space.xl },
+  bigNote: { minHeight: 240, padding: space.xl, paddingTop: space.xl + 6, borderRadius: 3, borderBottomLeftRadius: 28, elevation: 12, gap: space.lg },
   tape: { position: 'absolute', top: -12, alignSelf: 'center', width: 90, height: 24, backgroundColor: 'rgba(255,255,255,0.6)', transform: [{ rotate: '3deg' }] },
   bigHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.sm },
   bigPlace: { fontSize: 12, flexShrink: 1 },
@@ -387,8 +525,13 @@ const styles = StyleSheet.create({
   next: { alignSelf: 'flex-start', paddingVertical: space.xs },
   actions: { gap: space.sm },
   actionRow: { flexDirection: 'row', gap: space.sm },
-  screenNotes: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-start', gap: space.md, paddingHorizontal: space.lg, paddingTop: space.md },
-  smallNote: { width: 168, padding: space.md, paddingTop: space.md + 2, borderRadius: 2, borderBottomLeftRadius: 14, gap: 6, elevation: 6, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 8, shadowOffset: { width: 0, height: 4 } },
+  pageNote: { position: 'absolute', width: PAGE_WIDTH, padding: 10, paddingTop: 12, paddingBottom: 16, borderRadius: 2, borderBottomLeftRadius: 12, gap: 4, elevation: 6, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, transformOrigin: 'top left' },
+  resize: { position: 'absolute', right: 0, bottom: 0, width: 26, height: 26, alignItems: 'center', justifyContent: 'center', opacity: 0.55 },
+  folded: { position: 'absolute', right: 0, width: 30, height: 34, borderTopLeftRadius: 8, borderBottomLeftRadius: 8, alignItems: 'center', justifyContent: 'center', elevation: 4 },
+  sizes: { flexDirection: 'row', gap: space.sm },
+  paperActions: { flexDirection: 'row', gap: space.sm, justifyContent: 'flex-start', flexWrap: 'wrap' },
+  paperButton: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 40, paddingHorizontal: 12, borderRadius: radius.pill, borderWidth: 1.5, backgroundColor: 'rgba(255,255,255,0.35)' },
+  paperButtonText: { fontSize: 15, fontWeight: '700' },
   smallTape: { position: 'absolute', top: -8, alignSelf: 'center', width: 52, height: 16, backgroundColor: 'rgba(255,255,255,0.55)', transform: [{ rotate: '4deg' }] },
   tab: { position: 'absolute', width: 20, height: 20, borderRadius: 1, borderBottomLeftRadius: 6, transform: [{ rotate: '-8deg' }], elevation: 3, alignItems: 'center', justifyContent: 'center' },
   tabBig: { position: 'absolute', minWidth: 46, height: 34, paddingHorizontal: 6, borderRadius: 2, borderBottomLeftRadius: 8, transform: [{ rotate: '6deg' }], elevation: 4, alignItems: 'center', justifyContent: 'center' },

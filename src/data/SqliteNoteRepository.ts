@@ -10,6 +10,10 @@ interface Row {
   text: string;
   due_date: string | null;
   color: string;
+  pos_x: number | null;
+  pos_y: number | null;
+  scale: number;
+  collapsed: number;
   created_at: string;
   updated_at: string;
 }
@@ -30,6 +34,10 @@ const toNote = (r: Row): Note => ({
   text: r.text,
   dueDate: r.due_date,
   color: r.color as NoteColor,
+  posX: r.pos_x,
+  posY: r.pos_y,
+  scale: r.scale,
+  collapsed: r.collapsed === 1,
   createdAt: r.created_at,
   updatedAt: r.updated_at,
 });
@@ -48,8 +56,8 @@ export class SqliteNoteRepository implements NoteRepository {
 
   add(n: NewNote): number {
     return this.db.run(
-      `INSERT INTO notes (trip_id, anchor_type, anchor_key, text, due_date, color, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      [n.tripId, n.anchorType, n.anchorKey, n.text, n.dueDate, n.color, n.createdAt, n.createdAt],
+      `INSERT INTO notes (trip_id, anchor_type, anchor_key, text, due_date, color, scale, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [n.tripId, n.anchorType, n.anchorKey, n.text, n.dueDate, n.color, n.scale, n.createdAt, n.createdAt],
     ).lastInsertRowId;
   }
 
@@ -58,8 +66,22 @@ export class SqliteNoteRepository implements NoteRepository {
     return r ? toNote(r) : undefined;
   }
 
-  update(id: number, f: Pick<Note, 'text' | 'dueDate' | 'color'>, updatedAt: string): void {
-    this.db.run('UPDATE notes SET text = ?, due_date = ?, color = ?, updated_at = ? WHERE id = ?', [f.text, f.dueDate, f.color, updatedAt, id]);
+  update(id: number, f: Pick<Note, 'text' | 'dueDate' | 'color' | 'scale'>, updatedAt: string): void {
+    this.db.run('UPDATE notes SET text = ?, due_date = ?, color = ?, scale = ?, updated_at = ? WHERE id = ?', [f.text, f.dueDate, f.color, f.scale, updatedAt, id]);
+  }
+
+  setLayout(id: number, l: Partial<Pick<Note, 'posX' | 'posY' | 'scale' | 'collapsed'>>): void {
+    const sets: string[] = [];
+    const params: (number | null)[] = [];
+    const set = (column: string, value: number | null) => {
+      sets.push(`${column} = ?`);
+      params.push(value);
+    };
+    if (l.posX !== undefined) set('pos_x', l.posX);
+    if (l.posY !== undefined) set('pos_y', l.posY);
+    if (l.scale !== undefined) set('scale', l.scale);
+    if (l.collapsed !== undefined) set('collapsed', l.collapsed ? 1 : 0);
+    if (sets.length) this.db.run(`UPDATE notes SET ${sets.join(', ')} WHERE id = ?`, [...params, id]);
   }
 
   remove(id: number): void {

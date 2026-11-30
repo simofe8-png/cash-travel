@@ -3,7 +3,6 @@ import type { ComponentProps, ReactNode } from 'react';
 import {
   ActivityIndicator,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -14,6 +13,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
+import { ScrollView as GestureScrollView } from 'react-native-gesture-handler';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Money } from '../../domain/money';
@@ -62,7 +62,7 @@ export function Icon({ name, size = 22, color = colors.ink, directional }: { nam
  * Screen frame. With `header` (a PhotoHeader) the header scrolls with the content, runs under the
  * status bar, and the body overlaps it with a rounded top — the approved composition.
  */
-export function Screen(props: { children: ReactNode; scroll?: boolean; padded?: boolean; footer?: ReactNode; header?: ReactNode; testID?: string }) {
+export function Screen(props: { children: ReactNode; scroll?: boolean; padded?: boolean; footer?: ReactNode; header?: ReactNode; testID?: string; overlay?: ReactNode }) {
   const { scroll = true, padded = true } = props;
   const insets = useSafeAreaInsets();
   const body = <View style={[padded && styles.padded, styles.gap, props.header ? styles.overlapBody : null]}>{props.children}</View>;
@@ -70,14 +70,16 @@ export function Screen(props: { children: ReactNode; scroll?: boolean; padded?: 
     <>
       {props.header}
       {body}
+      {/* Things that live on the page itself (sticky notes, ADR-0018): they scroll with the content. */}
+      {props.overlay}
     </>
   );
   return (
     <SafeAreaView style={styles.screen} edges={props.header ? [] : ['top']} testID={props.testID}>
       {scroll ? (
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scrollContent}>
+        <GestureScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scrollContent}>
           {content}
-        </ScrollView>
+        </GestureScrollView>
       ) : (
         <View style={styles.flex}>{content}</View>
       )}

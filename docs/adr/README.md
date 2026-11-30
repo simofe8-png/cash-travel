@@ -26,4 +26,4 @@ Expected early ADRs include money/decimal representation, SQLite schema/migratio
 | 0015 | Receipt import from a file (PDF/JPG/PNG/HEIC) next to camera capture |
 | 0016 | Folders and sub-folders in trip documents; Documents-tab "+" add menu |
 | 0017 | ☰ menu at the top right (bottom bar keeps only "+"; trip switch in the menu); moving documents between folders; rotate button in the viewer |
-| 0018 | Sticky notes: stuck on screens and things (long press / ☰), due dates, migration 0007 |
+| 0018 | Sticky notes: stuck on screens and things (long press / ☰), due dates; movable/resizable/foldable page notes (migrations 0007–0008) |

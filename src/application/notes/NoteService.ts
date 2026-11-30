@@ -1,4 +1,4 @@
-import { NOTE_COLORS, NOTE_SCREENS, normalizeNoteText, noteUrgency, type NoteAnchor, type NoteAnchorType, type NoteColor, type NoteUrgency } from '../../domain/note';
+import { clampNoteScale, NOTE_COLORS, NOTE_SCREENS, normalizeNoteText, noteUrgency, type NoteAnchor, type NoteAnchorType, type NoteColor, type NoteUrgency } from '../../domain/note';
 import type { Clock } from '../ports/Clock';
 import type { Note, NotePlace, NoteRepository } from '../ports/NoteRepository';
 import { isValidDate, localDateOf } from '../../domain/time';
@@ -16,6 +16,8 @@ export interface NoteInput {
   readonly text: string;
   readonly dueDate?: string | null;
   readonly color?: NoteColor;
+  /** Size, 1 = medium (clamped to the allowed range). */
+  readonly scale?: number;
 }
 
 export interface NoteView extends Note {
@@ -85,19 +87,37 @@ export class NoteService {
     this.repo.remove(id);
   }
 
+  /** Drops a screen note at a place on its page (fractions, clamped). */
+  move(tripId: number, id: number, posX: number, posY: number): void {
+    const n = this.require(tripId, id);
+    if (n.anchorType !== 'SCREEN') throw new NoteError('BAD_ANCHOR');
+    const clamp = (v: number, hi: number) => Math.round(Math.min(hi, Math.max(0, Number.isFinite(v) ? v : 0)) * 1000) / 1000;
+    this.repo.setLayout(id, { posX: clamp(posX, 1), posY: clamp(posY, 20) });
+  }
+
+  resize(tripId: number, id: number, scale: number): void {
+    this.require(tripId, id);
+    this.repo.setLayout(id, { scale: clampNoteScale(scale) });
+  }
+
+  setCollapsed(tripId: number, id: number, collapsed: boolean): void {
+    this.require(tripId, id);
+    this.repo.setLayout(id, { collapsed });
+  }
+
   /** Startup housekeeping: notes of deleted actions/documents/folders. */
   cleanup(): number {
     return this.repo.removeOrphans();
   }
 
-  private fields(input: NoteInput): { text: string; dueDate: string | null; color: NoteColor } {
+  private fields(input: NoteInput): { text: string; dueDate: string | null; color: NoteColor; scale: number } {
     const text = normalizeNoteText(input.text);
     if (!text) throw new NoteError('TEXT_EMPTY');
     const dueDate = input.dueDate ?? null;
     if (dueDate !== null && !isValidDate(dueDate)) throw new NoteError('BAD_DATE');
     const color = input.color ?? 'YELLOW';
     if (!NOTE_COLORS.includes(color)) throw new NoteError('BAD_COLOR');
-    return { text, dueDate, color };
+    return { text, dueDate, color, scale: clampNoteScale(input.scale ?? 1) };
   }
 
   private require(tripId: number, id: number): Note {

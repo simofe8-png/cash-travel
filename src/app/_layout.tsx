@@ -1,7 +1,8 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { I18nManager, View } from 'react-native';
+import { I18nManager } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { getAppServices } from '../composition/appContainer';
@@ -33,7 +34,7 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
-      <View style={rtlRoot}>
+      <GestureHandlerRootView style={rtlRoot}>
       <StatusBar style="dark" />
       {'error' in boot ? (
         <StartupErrorScreen />
@@ -49,7 +50,7 @@ export default function RootLayout() {
           </LockGate>
         </AppProvider>
       )}
-      </View>
+      </GestureHandlerRootView>
     </SafeAreaProvider>
   );
 }
