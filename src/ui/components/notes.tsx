@@ -353,7 +353,7 @@ export function ScreenNotes({ screen }: { screen: NoteScreen }) {
   if (!notes || list.length === 0) return null;
   const onLayout = (e: LayoutChangeEvent) => setPageW(Math.round(e.nativeEvent.layout.width));
   return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="box-none" onLayout={onLayout} testID={`screen-notes-${screen}`}>
+    <View style={[StyleSheet.absoluteFill, styles.pageLayer]} pointerEvents="box-none" onLayout={onLayout} testID={`screen-notes-${screen}`}>
       {pageW > 0
         ? list.map((n, i) =>
             n.collapsed ? (
@@ -435,7 +435,7 @@ function FloatingNote({ note, index, pageW, winH, onOpen }: { note: PlacedNoteVi
         start.value = { x: tx.value, y: ty.value, s: sc.value };
       })
       .onUpdate((e) => {
-        sc.value = Math.min(max, Math.max(min, start.value.s + (e.translationY - e.translationX) / (PAGE_WIDTH * 1.2)));
+        sc.value = Math.min(max, Math.max(min, start.value.s + (e.translationY + e.translationX) / (PAGE_WIDTH * 1.2)));
       })
       .onEnd(() => {
         runOnJS(commitSize)(sc.value);
@@ -525,8 +525,11 @@ const styles = StyleSheet.create({
   next: { alignSelf: 'flex-start', paddingVertical: space.xs },
   actions: { gap: space.sm },
   actionRow: { flexDirection: 'row', gap: space.sm },
-  pageNote: { position: 'absolute', width: PAGE_WIDTH, padding: 10, paddingTop: 12, paddingBottom: 16, borderRadius: 2, borderBottomLeftRadius: 12, gap: 4, elevation: 6, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, transformOrigin: 'top left' },
-  resize: { position: 'absolute', right: 0, bottom: 0, width: 26, height: 26, alignItems: 'center', justifyContent: 'center', opacity: 0.55 },
+  // Physical coordinates: Android swaps left/right inside RTL layouts, so the layer is LTR and each note RTL again.
+  pageLayer: { direction: 'ltr' },
+  pageNote: { direction: 'rtl', position: 'absolute', width: PAGE_WIDTH, padding: 10, paddingTop: 12, paddingBottom: 16, borderRadius: 2, borderBottomLeftRadius: 12, gap: 4, elevation: 6, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, transformOrigin: 'top left' },
+  // Inside the RTL note `left` lands on the physical right: the handle sits at the bottom-right corner.
+  resize: { position: 'absolute', left: 0, bottom: 0, width: 26, height: 26, alignItems: 'center', justifyContent: 'center', opacity: 0.55 },
   folded: { position: 'absolute', right: 0, width: 30, height: 34, borderTopLeftRadius: 8, borderBottomLeftRadius: 8, alignItems: 'center', justifyContent: 'center', elevation: 4 },
   sizes: { flexDirection: 'row', gap: space.sm },
   paperActions: { flexDirection: 'row', gap: space.sm, justifyContent: 'flex-start', flexWrap: 'wrap' },

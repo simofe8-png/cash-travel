@@ -82,8 +82,8 @@ describe('Sticky notes', () => {
     await gesture(`note-resize-${id}`, [
       { state: State.BEGAN, translationX: 0, translationY: 0 },
       { state: State.ACTIVE, translationX: 0, translationY: 0 },
-      { state: State.ACTIVE, translationX: 60, translationY: -60 },
-      { state: State.END, translationX: 60, translationY: -60 },
+      { state: State.ACTIVE, translationX: -60, translationY: -60 },
+      { state: State.END, translationX: -60, translationY: -60 },
     ]);
     expect(ns.get(tripId, id)!.scale).toBeLessThan(2);
 
