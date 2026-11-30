@@ -8,6 +8,18 @@ export function ltr(s: string): string {
   return `${LRI}${s}${PDI}`;
 }
 
+/** Last four card digits as shown next to a card (`••1234`, isolated left-to-right inside Hebrew text). */
+export function cardDigits(last4: string): string {
+  return ltr(`••${last4}`);
+}
+
+/** Card last-four input: empty = not given; otherwise exactly four digits. */
+export function readCardLast4(text: string): { value: string | null; error: string | null } {
+  const t = text.trim();
+  if (t === '') return { value: null, error: null };
+  return /^[0-9]{4}$/.test(t) ? { value: t, error: null } : { value: null, error: 'נא להזין בדיוק 4 ספרות' };
+}
+
 const PREFIX_SYMBOLS = new Set(['ILS', 'USD', 'EUR', 'GBP', 'JPY', 'THB', 'INR', 'KRW', 'TRY', 'VND', 'PHP', 'GEL']);
 
 /** Drops an all-zero fraction ("850.00" → "850"); never rounds a non-zero fraction. */

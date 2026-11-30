@@ -14,7 +14,7 @@ Examples of approved later refinements that override mockup artifacts:
 - No standalone Balances, Reports, Documents, or Credit Card screen.
 - No GPS/maps/location permission. Place is optional plain text only.
 - Receipt is a simple photo; no OCR/document system.
-- Card setup is issuer/company-first and minimal; do not require full card number/CVV/expiry/last four. Any old mockup showing Visa ••••1234 is visual placeholder content, not a data requirement.
+- Card setup is issuer/company-first and minimal; do not require full card number/CVV/expiry/last four. Any old mockup showing Visa ••••1234 is visual placeholder content, not a data requirement. Later refinement (ADR-0014): an optional per-expense "last four digits" field appears under the card tiles of the expense form, shown as `••1234`.
 - No Duplicate Action in V1.
 - No Refund, generic Income, split-payment engine, favorites/templates/recurring actions.
 - Cash Adjustment is under additional actions, not a fourth primary Add Action tab.

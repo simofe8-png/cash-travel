@@ -22,3 +22,4 @@ Expected early ADRs include money/decimal representation, SQLite schema/migratio
 | 0011 | OTA updates (EAS Update) for TEST builds on the `testing` channel |
 | 0012 | Whole-trip deletion |
 | 0013 | Trip documents: import, private storage, in-app viewer (approved scope extension) |
+| 0014 | Optional last four card digits on card expenses (owner request) |

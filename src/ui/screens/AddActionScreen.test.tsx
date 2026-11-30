@@ -51,6 +51,23 @@ describe('Add Action screen', () => {
     expect(mockServices.expenseService.defaults(tripId).payment).toEqual({ method: 'CARD', cardId: null });
   });
 
+  it('card expense: optional last four digits typed per expense; invalid input blocks saving', async () => {
+    const r = await openApp('/add');
+    await type('expense-amount', '120');
+    await press('category-FOOD');
+    expect(screen.queryByTestId('add-card-last4')).toBeNull();
+    await press('pay-card-any');
+    await type('add-card-last4', '48a');
+    expect(screen.getByTestId('add-card-last4').props.value).toBe('48');
+    await press('add-save');
+    expect(screen.getAllByText('נא להזין בדיוק 4 ספרות').length).toBeGreaterThan(0);
+    expect(txCount()).toBe(0);
+    await type('add-card-last4', '4821');
+    await press('add-save');
+    await waitFor(() => expect(r.getPathname()).not.toBe('/add'));
+    expect(mockServices.journalService.recent(tripId, 1)[0]).toMatchObject({ paymentMethod: 'CARD', cardLast4: '4821' });
+  });
+
   it('FX exchange: two legs, live effective rate, not an expense', async () => {
     await openApp('/add?mode=FX_EXCHANGE');
     await type('fx-given-amount', '100');

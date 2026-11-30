@@ -3,7 +3,7 @@ import type { TripReportData } from '../../application/report/TripReportService'
 import type { Total } from '../../domain/reporting';
 import { money } from '../../domain/money';
 import { localDateOf, localTimeOf } from '../../domain/time';
-import { formatDate, formatDayHeader, formatMoney, formatRange } from '../format';
+import { cardDigits, formatDate, formatDayHeader, formatMoney, formatRange } from '../format';
 import { categoryLabel, he } from '../i18n/he';
 
 /** Escapes text for HTML (the print WebView must never interpret user-entered text as markup). */
@@ -29,7 +29,7 @@ function rowText(r: JournalRow, d: TripReportData): { title: string; detail: str
     case 'EXPENSE':
       return {
         title: r.description || (cat ? categoryLabel(cat) : he.types.EXPENSE),
-        detail: [cat ? categoryLabel(cat) : null, r.paymentMethod === 'CARD' ? `${he.payment.CARD} · ${cardName}` : he.payment.CASH, r.place].filter(Boolean).join(' · '),
+        detail: [cat ? categoryLabel(cat) : null, r.paymentMethod === 'CARD' ? [he.payment.CARD, cardName, r.cardLast4 ? cardDigits(r.cardLast4) : null].filter(Boolean).join(' · ') : he.payment.CASH, r.place].filter(Boolean).join(' · '),
         amount: m(primary),
       };
     case 'FX_EXCHANGE':

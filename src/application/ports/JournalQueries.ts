@@ -14,6 +14,8 @@ export interface JournalRow {
   readonly categoryId: number | null;
   readonly paymentMethod: 'CASH' | 'CARD' | null;
   readonly cardId: number | null;
+  /** Card expenses only: last four digits typed for this expense, if any. */
+  readonly cardLast4: string | null;
   readonly feeMinor: number | null;
   readonly description: string | null;
   readonly place: string | null;
@@ -23,7 +25,7 @@ export interface JournalRow {
 
 export interface JournalFilter {
   readonly limit?: number;
-  /** Case-insensitive substring of description, place or note. */
+  /** Case-insensitive substring of description, place, note or card last four digits. */
   readonly search?: string;
   readonly categoryId?: number;
   readonly type?: TransactionType;

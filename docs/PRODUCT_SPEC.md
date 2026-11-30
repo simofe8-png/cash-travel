@@ -39,7 +39,7 @@ Newest first, grouped by `occurred_at` day. Daily totals count EXPENSE transacti
 Receipt support is simple photo capture/preview/replace/delete in app-private storage. No OCR, PDF receipt import, or parsing. Trip documents are a separate, approved feature (below). Place is optional plain text. No GPS/location permission/maps/tracking.
 
 ## Credit cards
-Minimal setup: issuer/company such as Isracard, MAX, CAL, Other. Ask one additional classification only when materially required for correct rules; allow “unknown”. Never request full card number, CVV, expiry, or last four digits merely for identification.
+Minimal setup: issuer/company such as Isracard, MAX, CAL, Other. Ask one additional classification only when materially required for correct rules; allow “unknown”. Never request full card number, CVV, expiry, or last four digits merely for identification. **Approved extension (2026-11-30, ADR-0014):** a card expense may carry the optional last four digits of the card used, typed per expense, so the traveler can match it against the card statement.
 
 Card purchase stores original transaction amount/currency and estimated reporting-currency charge when possible. Later actual charge can be entered; preserve estimate and actual, with reporting preferring actual when known. DCC is explained in plain language via “charged in another currency”.
 

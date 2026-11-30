@@ -21,7 +21,7 @@ describe('migration 0003 trip_documents', () => {
   it('upgrades a v2 database without touching existing rows', () => {
     const db = v2WithTrip();
     const before = db.all('SELECT * FROM trips');
-    expect(migrate(db, MIGRATIONS, () => T).applied).toEqual([3]);
+    expect(migrate(db, MIGRATIONS.slice(0, 3), () => T).applied).toEqual([3]);
     expect(db.all('SELECT * FROM trips')).toEqual(before);
     expect(db.all('SELECT * FROM trip_documents')).toEqual([]);
     expect(db.all('PRAGMA foreign_key_check')).toEqual([]);

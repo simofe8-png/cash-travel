@@ -28,7 +28,14 @@ export interface OpeningBalanceDraft extends Common {
   readonly amount: Money;
 }
 
-export type ExpensePayment = { readonly method: 'CASH' } | { readonly method: 'CARD'; readonly cardId: number | null };
+export type ExpensePayment =
+  | { readonly method: 'CASH' }
+  | {
+      readonly method: 'CARD';
+      readonly cardId: number | null;
+      /** Optional last four digits of the card used, typed per expense for checking the statement (ADR-0014). */
+      readonly last4?: string | null;
+    };
 
 export interface ExpenseDraft extends Common {
   readonly type: 'EXPENSE';

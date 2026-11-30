@@ -8,6 +8,7 @@ SQLite DB and receipt photos remain in app-private storage. Do not request broad
 
 ## Cards
 Do not collect full card number, CVV, expiry or last four digits unless a later approved requirement genuinely needs them. V1 issuer/card classification is not a payment credential store.
+Approved exception (2026-11-30, ADR-0014): an optional last-four-digits field on card expenses, for checking card statements. Exactly four digits; never the full number, CVV or expiry.
 
 ## Network
 External FX/card-rule requests send only data technically necessary. Use secure transport and validate responses. Provider failure must not corrupt local financial state.

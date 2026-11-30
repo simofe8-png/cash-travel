@@ -10,7 +10,8 @@ export type LedgerViolation =
   | 'FEE_NEGATIVE'
   | 'INVALID_OCCURRENCE'
   | 'TEXT_TOO_LONG'
-  | 'INVALID_CATEGORY';
+  | 'INVALID_CATEGORY'
+  | 'INVALID_CARD_LAST4';
 
 export class LedgerValidationError extends Error {
   constructor(readonly violations: readonly LedgerViolation[]) {
@@ -21,6 +22,8 @@ export class LedgerValidationError extends Error {
 
 const ISO_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{3})?Z$/;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+/** Exactly four ASCII digits — never more of the card number (ADR-0014). */
+const CARD_LAST4 = /^[0-9]{4}$/;
 
 function checkMoney(m: Money, out: LedgerViolation[], rule: 'positive' | 'nonzero' | 'nonnegative'): void {
   if (!isSupportedCurrency(m.currency)) out.push('UNSUPPORTED_CURRENCY');
@@ -52,6 +55,7 @@ export function validateDraft(d: TransactionDraft): LedgerViolation[] {
     case 'EXPENSE':
       checkMoney(d.amount, v, 'positive');
       if (!Number.isInteger(d.categoryId) || d.categoryId <= 0) v.push('INVALID_CATEGORY');
+      if (d.payment.method === 'CARD' && d.payment.last4 != null && !CARD_LAST4.test(d.payment.last4)) v.push('INVALID_CARD_LAST4');
       break;
     case 'FX_EXCHANGE':
       checkMoney(d.given, v, 'positive');

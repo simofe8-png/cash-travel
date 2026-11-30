@@ -1,6 +1,6 @@
 import { money } from '../domain/money';
 import { flagEmoji } from './components/Flag';
-import { formatDateNumeric, formatDayHeader, formatMoney, formatRange, plainAmount } from './format';
+import { cardDigits, formatDateNumeric, formatDayHeader, formatMoney, formatRange, plainAmount, readCardLast4 } from './format';
 
 const strip = (s: string) => s.replace(/[⁦⁩]/g, '');
 
@@ -37,5 +37,14 @@ describe('display formatting (approved UI)', () => {
     expect(flagEmoji('THB')).toBe('🇹🇭');
     expect(flagEmoji('EUR')).toBe('🇪🇺');
     expect(flagEmoji('ILS')).toBe('🇮🇱');
+  });
+});
+
+describe('card last four digits (ADR-0014)', () => {
+  it('accepts empty or exactly four digits and shows them isolated LTR', () => {
+    expect(readCardLast4('')).toEqual({ value: null, error: null });
+    expect(readCardLast4(' 0042 ')).toEqual({ value: '0042', error: null });
+    for (const bad of ['123', '12345', '12a4']) expect(readCardLast4(bad).error).toBe('נא להזין בדיוק 4 ספרות');
+    expect(cardDigits('4821')).toBe('⁦••4821⁩');
   });
 });

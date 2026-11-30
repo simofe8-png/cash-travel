@@ -51,6 +51,8 @@ describe('validateDraft', () => {
     ['unknown currency', { ...occ, type: 'OPENING_BALANCE', amount: { minor: 1, currency: 'XYZ' } }, 'UNSUPPORTED_CURRENCY'],
     ['fx same currency', { ...occ, type: 'FX_EXCHANGE', given: money(1, 'THB'), received: money(1, 'THB') }, 'FX_SAME_CURRENCY'],
     ['fee other currency', { ...occ, type: 'ATM_WITHDRAWAL', received: money(1, 'THB'), fee: money(1, 'USD'), cardId: null }, 'FEE_CURRENCY_MISMATCH'],
+    ['card last4 too short', { ...occ, type: 'EXPENSE', amount: money(1, 'THB'), categoryId: 1, payment: { method: 'CARD', cardId: null, last4: '123' } }, 'INVALID_CARD_LAST4'],
+    ['card last4 full number', { ...occ, type: 'EXPENSE', amount: money(1, 'THB'), categoryId: 1, payment: { method: 'CARD', cardId: null, last4: '4111111111111111' } }, 'INVALID_CARD_LAST4'],
     ['zero adjustment', { ...occ, type: 'CASH_ADJUSTMENT', delta: { minor: 0, currency: 'THB' } }, 'AMOUNT_ZERO'],
     ['bad instant', { ...occ, occurredAt: '2026-11-02 08:00', type: 'CASH_ADJUSTMENT', delta: money(1, 'THB') }, 'INVALID_OCCURRENCE'],
     ['bad offset', { ...occ, tzOffsetMin: 900, type: 'CASH_ADJUSTMENT', delta: money(1, 'THB') }, 'INVALID_OCCURRENCE'],

@@ -13,7 +13,7 @@ import { HeaderButton, PhotoHeader } from '../components/PhotoHeader';
 import { AmountInput } from '../components/pickers';
 import { ReceiptSection } from '../components/ReceiptSection';
 import { AppText, Banner, Button, Card, Divider, EmptyState, Icon, IconTile, Row, Screen, SectionTitle, type IconName } from '../components/primitives';
-import { formatDate, formatDateNumeric, formatMoney, formatRate, ltr, plainAmount } from '../format';
+import { cardDigits, formatDate, formatDateNumeric, formatMoney, formatRate, ltr, plainAmount } from '../format';
 import { categoryLabel, he } from '../i18n/he';
 import { categoryColor, categoryIcon } from '../present';
 import { colors, radius, space } from '../theme/tokens';
@@ -211,7 +211,7 @@ export function ActionDetailsScreen() {
                 </Row>
               ) : (
                 <>
-                  <AppText style={styles.bold}>{cardName}</AppText>
+                  <AppText style={styles.bold}>{d.payment.last4 ? `${cardName} ${cardDigits(d.payment.last4)}` : cardName}</AppText>
                   <AppText variant="caption" color={colors.inkMuted}>
                     הוצאה באשראי — לא מורידה מזומן מהארנק
                   </AppText>

@@ -14,6 +14,7 @@ interface Row {
   category_id: number | null;
   payment_method: 'CASH' | 'CARD' | null;
   card_id: number | null;
+  card_last4: string | null;
   fee_minor: number | null;
   description: string | null;
   place: string | null;
@@ -27,7 +28,7 @@ export class SqliteJournalQueries implements JournalQueries {
   list(tripId: number, filter: JournalFilter = {}): JournalRow[] {
     const params: SqlValue[] = [tripId];
     let sql = `SELECT t.id, t.type, t.occurred_at, t.occurred_local_date, t.tz_offset_min, t.amount_minor, t.currency,
-                      t.counter_amount_minor, t.counter_currency, t.category_id, t.payment_method, t.card_id, t.fee_minor,
+                      t.counter_amount_minor, t.counter_currency, t.category_id, t.payment_method, t.card_id, t.card_last4, t.fee_minor,
                       t.description, t.place, t.note, EXISTS (SELECT 1 FROM receipts r WHERE r.transaction_id = t.id) AS has_receipt
                  FROM transactions t
                 WHERE t.trip_id = ? AND t.deleted_at IS NULL`;
@@ -35,8 +36,8 @@ export class SqliteJournalQueries implements JournalQueries {
     if (term) {
       // '!' is the LIKE escape character so user-typed % and _ match literally.
       const like = `%${term.replace(/[!%_]/g, (c) => `!${c}`)}%`;
-      sql += ` AND (t.description LIKE ? ESCAPE '!' OR t.place LIKE ? ESCAPE '!' OR t.note LIKE ? ESCAPE '!')`;
-      params.push(like, like, like);
+      sql += ` AND (t.description LIKE ? ESCAPE '!' OR t.place LIKE ? ESCAPE '!' OR t.note LIKE ? ESCAPE '!' OR t.card_last4 LIKE ? ESCAPE '!')`;
+      params.push(like, like, like, like);
     }
     if (filter.categoryId !== undefined) {
       sql += ' AND t.category_id = ?';
@@ -68,6 +69,7 @@ export class SqliteJournalQueries implements JournalQueries {
       categoryId: r.category_id,
       paymentMethod: r.payment_method,
       cardId: r.card_id,
+      cardLast4: r.card_last4,
       feeMinor: r.fee_minor,
       description: r.description,
       place: r.place,

@@ -3,7 +3,7 @@ import type { Category } from '../domain/expense';
 import { money } from '../domain/money';
 import { localTimeOf } from '../domain/time';
 import type { IconName } from './components/primitives';
-import { formatDateNumeric, formatMoney } from './format';
+import { cardDigits, formatDateNumeric, formatMoney } from './format';
 import { categoryLabel, he } from './i18n/he';
 import { categoryColors, colors } from './theme/tokens';
 
@@ -53,7 +53,7 @@ export function presentAction(r: JournalRow, categories: ReadonlyMap<number, Cat
       const label = cat ? categoryLabel(cat) : he.types.EXPENSE;
       return {
         title: r.description || label,
-        subtitle: [r.description ? label : null, r.paymentMethod === 'CARD' ? he.payment.CARD : he.payment.CASH, ...extras].filter(Boolean).join(' · '),
+        subtitle: [r.description ? label : null, r.paymentMethod === 'CARD' ? [he.payment.CARD, r.cardLast4 ? cardDigits(r.cardLast4) : null].filter(Boolean).join(' ') : he.payment.CASH, ...extras].filter(Boolean).join(' · '),
         icon: cat ? categoryIcon(cat.icon) : 'cash',
         iconColor: cat ? categoryColor(cat.icon) : colors.primary,
         amountText: formatMoney(primary, { outflow: true }),

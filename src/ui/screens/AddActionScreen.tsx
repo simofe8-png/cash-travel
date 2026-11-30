@@ -9,7 +9,7 @@ import { localTimeOf, occurrenceAtLocal } from '../../domain/time';
 import { useApp, useQuery } from '../AppContext';
 import { AmountInput, CurrencyButton, CurrencyPicker, DateField } from '../components/pickers';
 import { AppText, Banner, Button, Card, Field, Icon, Row, Screen, type IconName } from '../components/primitives';
-import { formatMoney, formatRate, plainAmount } from '../format';
+import { formatMoney, formatRate, plainAmount, readCardLast4 } from '../format';
 import { categoryLabel, he } from '../i18n/he';
 import { categoryColor, categoryIcon } from '../present';
 import { colors, radius, space } from '../theme/tokens';
@@ -199,6 +199,8 @@ export function AddActionScreen() {
   const [dcc, setDcc] = useState(pre?.dcc ?? false);
   const [chargedCurrency, setChargedCurrency] = useState(pre?.chargedCurrency ?? 'ILS');
   const [chargedText, setChargedText] = useState(pre?.chargedText ?? '');
+  // Typed per expense, never remembered between expenses (ADR-0014).
+  const [last4Text, setLast4Text] = useState(pre?.payment?.method === 'CARD' ? (pre.payment.last4 ?? '') : '');
   // When (an edit keeps the original occurrence unless the user changes date/time)
   const now = pre?.occurrence ?? services.tripService.nowOccurrence();
   const [date, setDate] = useState(now.occurredLocalDate);
@@ -260,8 +262,11 @@ export function AddActionScreen() {
           if (c.error) errs.push(`סכום החיוב: ${c.error}`);
           chargedIn = { currency: chargedCurrency, amountMinor: c.value?.minor ?? null };
         }
+        const last4 = payment.method === 'CARD' ? readCardLast4(last4Text) : { value: null, error: null };
+        if (last4.error) errs.push(last4.error);
         if (errs.length) return setErrors(errs);
-        const input = { tripId, amount: main.value!, categoryId: categoryId!, payment, occurrence: when(), description, place, note, chargedIn };
+        const paid = payment.method === 'CARD' ? { method: 'CARD' as const, cardId: payment.cardId, last4: last4.value } : payment;
+        const input = { tripId, amount: main.value!, categoryId: categoryId!, payment: paid, occurrence: when(), description, place, note, chargedIn };
         if (editing) services.expenseService.editExpense(editId, input);
         else newId = services.expenseService.addExpense(input);
       } else if (mode === 'FX_EXCHANGE') {
@@ -371,9 +376,22 @@ export function AddActionScreen() {
               <Tile wide label={ctx.cards.length ? 'כרטיס אחר' : he.payment.unspecifiedCard} icon="credit-card-plus-outline" color={colors.card} selected={payment.method === 'CARD' && payment.cardId === null} onPress={() => setPayment({ method: 'CARD', cardId: null })} testID="pay-card-any" />
             </View>
             {payment.method === 'CARD' ? (
-              <AppText variant="caption" color={colors.inkMuted}>
-                תשלום באשראי נספר כהוצאה אבל לא מוריד מזומן מהארנק.
-              </AppText>
+              <>
+                <Field
+                  label="4 ספרות אחרונות של הכרטיס (לא חובה)"
+                  value={last4Text}
+                  onChangeText={(t) => setLast4Text(t.replace(/[^0-9]/g, '').slice(0, 4))}
+                  keyboardType="number-pad"
+                  maxLength={4}
+                  ltrInput
+                  placeholder="למשל: 1234"
+                  error={showErrors ? readCardLast4(last4Text).error : null}
+                  testID="add-card-last4"
+                />
+                <AppText variant="caption" color={colors.inkMuted}>
+                  תשלום באשראי נספר כהוצאה אבל לא מוריד מזומן מהארנק.
+                </AppText>
+              </>
             ) : null}
           </>
         ) : null}

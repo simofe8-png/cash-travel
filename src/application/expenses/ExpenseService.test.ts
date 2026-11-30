@@ -183,3 +183,30 @@ describe('Categories — custom categories and reassignment', () => {
     expect(() => categoryService.createCustom('Gifts', 'gift')).not.toThrow(); // name reusable after delete
   });
 });
+
+describe('Expense Engine — card last four digits (ADR-0014)', () => {
+  it('stores, edits, clears and finds the last four digits; no cash effect; never remembered', () => {
+    const { expenseService, ledger, journalService, tripId, food, card, thb } = setup();
+    const id = expenseService.addExpense({ tripId, amount: money(1000, 'THB'), categoryId: food, payment: { method: 'CARD', cardId: card, last4: '4821' } });
+    expect(ledger.get(id)!.draft).toMatchObject({ payment: { method: 'CARD', cardId: card, last4: '4821' } });
+    expect(thb()).toBe(700000);
+    expect(journalService.recent(tripId, 1)[0]).toMatchObject({ cardLast4: '4821' });
+    expect(journalService.days(tripId, { search: '482' }).flatMap((d) => d.rows).map((r) => r.id)).toEqual([id]);
+    expect(expenseService.defaults(tripId).payment).toEqual({ method: 'CARD', cardId: card });
+
+    expenseService.editExpense(id, { tripId, amount: money(1000, 'THB'), categoryId: food, payment: { method: 'CARD', cardId: card, last4: '0007' } });
+    expect(ledger.get(id)!.draft).toMatchObject({ payment: { last4: '0007' } });
+    expenseService.editExpense(id, { tripId, amount: money(1000, 'THB'), categoryId: food, payment: { method: 'CARD', cardId: card, last4: null } });
+    expect(ledger.get(id)!.draft).toMatchObject({ payment: { method: 'CARD', cardId: card } });
+    expect(ledger.get(id)!.draft).not.toHaveProperty('payment.last4');
+    expect(ledger.history(id).map((h) => h.action)).toEqual(['CREATE', 'EDIT', 'EDIT']);
+  });
+
+  it('rejects anything but exactly four digits and writes nothing', () => {
+    const { expenseService, db, tripId, food, card } = setup();
+    for (const last4 of ['123', '12345', '12-4', '4111111111111111']) {
+      expect(() => expenseService.addExpense({ tripId, amount: money(1000, 'THB'), categoryId: food, payment: { method: 'CARD', cardId: card, last4 } })).toThrow(/INVALID_CARD_LAST4/);
+    }
+    expect(db.get<{ n: number }>("SELECT COUNT(*) AS n FROM transactions WHERE type = 'EXPENSE'")!.n).toBe(0);
+  });
+});

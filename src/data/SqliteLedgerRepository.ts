@@ -27,6 +27,7 @@ export interface TransactionRow {
   category_id: number | null;
   payment_method: 'CASH' | 'CARD' | null;
   card_id: number | null;
+  card_last4: string | null;
   fee_minor: number | null;
   description: string | null;
   place: string | null;
@@ -68,6 +69,7 @@ function toColumns(d: TransactionDraft): Columns {
     category_id: null,
     payment_method: null,
     card_id: null,
+    card_last4: null,
     fee_minor: null,
     description: d.description?.trim() || null,
     place: d.place?.trim() || null,
@@ -84,6 +86,7 @@ function toColumns(d: TransactionDraft): Columns {
         category_id: d.categoryId,
         payment_method: d.payment.method,
         card_id: d.payment.method === 'CARD' ? d.payment.cardId : null,
+        card_last4: d.payment.method === 'CARD' ? (d.payment.last4 ?? null) : null,
       };
     case 'FX_EXCHANGE':
       return {
@@ -125,7 +128,10 @@ export function rowToDraft(r: TransactionRow): TransactionDraft {
         type: r.type,
         amount: money(r.amount_minor, r.currency),
         categoryId: r.category_id as number,
-        payment: r.payment_method === 'CARD' ? { method: 'CARD', cardId: r.card_id } : { method: 'CASH' },
+        payment:
+          r.payment_method === 'CARD'
+            ? { method: 'CARD', cardId: r.card_id, ...(r.card_last4 !== null ? { last4: r.card_last4 } : {}) }
+            : { method: 'CASH' },
       };
     case 'FX_EXCHANGE':
       return {
