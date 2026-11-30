@@ -50,7 +50,7 @@ overdue label). Device evidence in `docs/PROJECT_STATE.md`.
 - **Size:** the editor offers קטן / בינוני / גדול (scale 0.75 / 1 / 1.4; medium is about half of the first version's
   text); on the page a pinch or the corner handle resizes it continuously (0.6–2.2). Note and text scale together;
   the opened note shows its text at the note's size.
-- **Opened note:** ✓ בוצע, ✎ עריכה, 🗑 מחיקה are printed on the paper at its bottom.
+- **Opened note:** ✓ בוצע, ✎ עריכה, 🗑 מחיקה are printed on the paper at its bottom, as one row of small buttons.
 - **Data:** migration 0008 `note_layout` (`pos_x`, `pos_y`, `scale`, `collapsed` with CHECKs; existing notes become
   medium, unplaced, unfolded). Layout changes do not touch the note's `updated_at`.
 - **Gestures:** react-native-gesture-handler + reanimated (already approved for the viewer). The app root is now a

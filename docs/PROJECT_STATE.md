@@ -346,3 +346,9 @@ Physical Galaxy A54, Android 16, Hebrew/RTL, font scale 1.3, Expo Go 57.0.9 (Met
 - Same runtime and version as builds 5/5b (1.2.0 / versionCode 5) so every phone keeps the same OTA stream; embeds everything through commit `1d6c79f` (tag `testing-build-5c`). Incremental Gradle rebuild of the bundle in the ASCII mirror (native project unchanged): BUILD SUCCESSFUL in 5 m 4 s.
 - Artifact: 50,554,705 bytes, SHA-256 `deae95b4153365e966fa6d82a115fae04b949d7e6f90f20c3ab8cac5c3a00203`; aapt2 com.cashtravel.app 5 / 1.2.0; permissions unchanged; embedded fingerprint `1d71e4e4…`; the bundle contains the RTL page-layer fix.
 - Distribution: GitHub pre-release https://github.com/simofe8-png/cash-travel/releases/tag/testing-build-5c (direct APK downloaded anonymously, SHA-256 matches); owner copy `Desktop\CashTravel-test-build5c-1d6c79f.apk` (registered in the DevCleaner manifest, role test). Supersedes `Desktop\CashTravel-test-build5b-e226f23.apk` (kept; the owner may delete it).
+
+## Notes: paper buttons in one small row — 2026-11-30 — PASS
+- Owner: בוצע / עריכה / מחיקה must sit in a single row, much smaller (they wrapped to two rows). Buttons now 26 dp high, 12 sp text, 13 dp icons, no wrapping (`src/ui/components/notes.tsx`).
+- Automated: typecheck and lint clean; `notes.test.tsx` 7/7.
+- OTA `01a22da8-6b79-78aa-8706-1d494ece29aa` (commit `67de452`, runtime `1d71e4e4…`).
+- Device (A54): after two cold starts a new note opened with the three buttons in one small row at the bottom of the paper; the test note was deleted through the confirmation; trip RC unchanged (฿710).
