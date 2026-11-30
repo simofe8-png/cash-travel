@@ -67,3 +67,12 @@ columns absent, estimate/actual consistency, FX cache uniqueness, receipt path c
   `foreign_key_check`, ledger-vs-`cashEffects` consistency, card charges attached to non-card actions and
   cross-trip ledger entries. Verified by `src/data/db/upgrade.test.ts` on a populated v1 database (every
   transaction type, edits, soft delete, card charge, receipt, FX cache).
+
+## Later migrations (append-only)
+| # | Name | Change | ADR |
+| --- | --- | --- | --- |
+| 0002 | trip_purge | `trip_purges` marker; delete triggers allow a whole-trip purge only | 0012 |
+| 0003 | trip_documents | `trip_documents` table | 0013 |
+| 0004 | card_last4 | `transactions.card_last4` (NULL or 4 digits, card expenses only) | 0014 |
+| 0005 | receipt_files | `receipts.mime_type` (existing rows `image/jpeg`) | 0015 |
+| 0006 | document_folders | `document_folders` (two levels, same trip, fixed place) + `trip_documents.folder_id` | 0016 |

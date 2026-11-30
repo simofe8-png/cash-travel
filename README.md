@@ -16,7 +16,15 @@ This repository is governed by `CLAUDE.md` and the documents under `docs/`.
 If documents conflict, do not guess or silently reinterpret product/financial semantics. Resolve conflicts autonomously when the authoritative precedence is clear; stop only when the conflict requires a product/security/scope decision outside the approved baseline.
 
 ## V1 status (2026-10-06)
-V1 is implemented and verified through Master Build Plan Step 32 (see `docs/PROJECT_STATE.md` for the evidence log).
+V1 is implemented and verified through Master Build Plan Step 35 (see `docs/PROJECT_STATE.md` for the evidence log).
+
+Owner-approved extensions after V1 (each with an ADR and device evidence in `docs/PROJECT_STATE.md`):
+- OTA updates for TEST builds on the `testing` channel (ADR-0011).
+- Whole-trip deletion (ADR-0012, migration 0002).
+- Trip documents tab with offline viewer (ADR-0013, migration 0003).
+- Optional last four card digits on card expenses (ADR-0014, migration 0004).
+- Receipt import from a file — PDF/JPG/PNG/HEIC — next to camera capture (ADR-0015, migration 0005).
+- Folders and sub-folders in trip documents; the tab bar "+" opens a Documents add menu on that tab (ADR-0016, migration 0006).
 Further references:
 - `docs/ui/APPROVED_UI_SPEC.md` + `docs/ui/references/` — approved visual contract; `docs/ui/ASSETS.md` — bundled asset provenance.
 - `docs/ENVIRONMENT.md` — toolchain, commands, device workflow.

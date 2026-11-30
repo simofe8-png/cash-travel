@@ -8,8 +8,10 @@ PASS is an internal quality gate. Claude does not ask the user for permission be
 ## Current status
 **V1 COMPLETE** — all Master Build Plan steps 1–35 PASS (incl. governance reconciliation). Checkpoint: tag `v1.0.0` (`a368089`), published to GitHub. Owner-only items listed below.
 
+Owner-approved extensions since V1, all PASS (sections at the end of this file): OTA testing channel (ADR-0011), trip deletion (ADR-0012), trip documents (ADR-0013), card last four digits (ADR-0014), receipt import from a file (ADR-0015), document folders (ADR-0016). Schema version 6.
+
 ## Authoritative next step
-None — the Master Build Plan is complete. Future work requires a new product decision (`docs/ROADMAP.md`).
+None — the Master Build Plan is complete. Future work requires a new product decision (`docs/ROADMAP.md`). Open suggestion (not requested yet): moving existing documents between folders.
 
 ## Last completed build step
 Step 35 — Final Repository Hygiene & Clean Verification — PASS.

@@ -72,3 +72,4 @@ Financial edits are atomic and preserve change history. Delete is soft delete. D
 - Opening balances are `OPENING_BALANCE` ledger transactions (one active per currency per trip); editing them revises the ledger with history.
 - Money: integer minor units (ISO-4217 exponents), BigInt decimals for rates, one half-away-from-zero rounding at the target minor unit (ADR-0002). Display trims an all-zero fraction only (ADR-0010).
 - The invariant matrix is exercised end to end by `src/regression.test.ts`.
+- A card expense may carry the last four digits of the card used (ADR-0014). They are identification only: no effect on cash, expense totals, card-cost estimates or reporting; written by the Ledger Engine with the expense and kept in its change history.

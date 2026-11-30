@@ -154,3 +154,8 @@ A UI step cannot be marked PASS from tests alone. For each screen milestone:
 6. Correct material deviations before PASS.
 
 At final UI QA, compare all seven screens together against `approved-ui-composite.png` to ensure they look like one coherent product.
+
+## Later refinements (owner-approved, 2026-11-30)
+- Expense form: optional "4 ספרות אחרונות של הכרטיס (לא חובה)" field under the card tiles when a card is selected; shown as `••1234` in lists, Action Details and the PDF report (ADR-0014).
+- Receipts: "ייבוא קבלה מקובץ" next to "הוספת קבלה (צילום)" in the expense form and in Action Details; PDF/HEIC receipts show a file tile and open in the document viewer (ADR-0015).
+- Documents: folders listed before documents (yellow folder tile, contents summary); inside a folder a path line with a back arrow; the tab bar "+" on the Documents tab opens "הוספה למסמכים" (new folder / sub-folder, import, capture) instead of Add Action (ADR-0016).
