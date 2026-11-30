@@ -277,8 +277,8 @@ export function NotesProvider({ children }: { children: ReactNode }) {
 /** A small button printed on the note paper. */
 function PaperButton({ icon, label, ink, onPress, testID }: { icon: IconName; label: string; ink: string; onPress: () => void; testID: string }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} testID={testID} hitSlop={6} style={({ pressed }) => [styles.paperButton, { borderColor: ink }, pressed && { opacity: 0.6 }]}>
-      <Icon name={icon} size={18} color={ink} />
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} testID={testID} hitSlop={8} style={({ pressed }) => [styles.paperButton, { borderColor: ink }, pressed && { opacity: 0.6 }]}>
+      <Icon name={icon} size={13} color={ink} />
       <Text style={[styles.paperButtonText, { color: ink }]}>{label}</Text>
     </Pressable>
   );
@@ -532,9 +532,10 @@ const styles = StyleSheet.create({
   resize: { position: 'absolute', left: 0, bottom: 0, width: 26, height: 26, alignItems: 'center', justifyContent: 'center', opacity: 0.55 },
   folded: { position: 'absolute', right: 0, width: 30, height: 34, borderTopLeftRadius: 8, borderBottomLeftRadius: 8, alignItems: 'center', justifyContent: 'center', elevation: 4 },
   sizes: { flexDirection: 'row', gap: space.sm },
-  paperActions: { flexDirection: 'row', gap: space.sm, justifyContent: 'flex-start', flexWrap: 'wrap' },
-  paperButton: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 40, paddingHorizontal: 12, borderRadius: radius.pill, borderWidth: 1.5, backgroundColor: 'rgba(255,255,255,0.35)' },
-  paperButtonText: { fontSize: 15, fontWeight: '700' },
+  // One row only, small (owner: never two rows).
+  paperActions: { flexDirection: 'row', gap: 6, justifyContent: 'flex-start', flexWrap: 'nowrap' },
+  paperButton: { flexDirection: 'row', alignItems: 'center', gap: 2, height: 26, paddingHorizontal: 7, borderRadius: radius.pill, borderWidth: 1, backgroundColor: 'rgba(255,255,255,0.35)' },
+  paperButtonText: { fontSize: 12, fontWeight: '700' },
   smallTape: { position: 'absolute', top: -8, alignSelf: 'center', width: 52, height: 16, backgroundColor: 'rgba(255,255,255,0.55)', transform: [{ rotate: '4deg' }] },
   tab: { position: 'absolute', width: 20, height: 20, borderRadius: 1, borderBottomLeftRadius: 6, transform: [{ rotate: '-8deg' }], elevation: 3, alignItems: 'center', justifyContent: 'center' },
   tabBig: { position: 'absolute', minWidth: 46, height: 34, paddingHorizontal: 6, borderRadius: 2, borderBottomLeftRadius: 8, transform: [{ rotate: '6deg' }], elevation: 4, alignItems: 'center', justifyContent: 'center' },
