@@ -13,6 +13,10 @@ currency exponent, an exact/scaled decimal FX layer, and rounding only at final 
   headroom. Persisted as SQLite `INTEGER`.
 - Currency metadata (`src/domain/money/currency.ts`): ISO 4217 exponents (JPY/KRW/VND/ISK 0, JOD 3, others 2),
   symbol, Hebrew name. Unsupported codes are rejected.
+  *Amendment 2026-12-02 (owner: Ethiopian birr was missing):* the list covers every active ISO 4217 cash currency
+  (36 common ones first, then the rest by Hebrew name; fund/metal/test codes excluded), with ISO exponents
+  (also 0: BIF CLP DJF GNF KMF PYG RWF UGX VUV XAF XOF XPF; 3: BHD IQD KWD LYD OMR TND). Existing currencies and
+  their exponents are unchanged, so stored amounts keep their meaning. No schema change (codes are `length = 3`).
 - `Decimal = { coef: bigint, scale: number }` for rates, persisted as canonical decimal **TEXT** (e.g. "3.6789").
 - Conversion `convertByRatio(amount, numerator, denominator, target)` computes the whole expression in BigInt and
   rounds **once**, half away from zero, at the target minor unit. Cross-rates through a base currency therefore

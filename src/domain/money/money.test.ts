@@ -20,6 +20,11 @@ describe('currency metadata', () => {
     ['JPY', 0],
     ['KRW', 0],
     ['JOD', 3],
+    ['ETB', 2],
+    ['CLP', 0],
+    ['XOF', 0],
+    ['KWD', 3],
+    ['TND', 3],
   ])('%s has ISO exponent %i', (code, exp) => {
     expect(currencyExponent(code)).toBe(exp);
   });
@@ -28,6 +33,17 @@ describe('currency metadata', () => {
     const codes = SUPPORTED_CURRENCIES.map((c) => c.code);
     expect(new Set(codes).size).toBe(codes.length);
     for (const c of SUPPORTED_CURRENCIES) expect(c.nameHe.length).toBeGreaterThan(0);
+  });
+
+  it('covers every travel currency (owner: Ethiopian birr was missing), common ones first', () => {
+    const codes = SUPPORTED_CURRENCIES.map((c) => c.code);
+    expect(codes.length).toBeGreaterThan(150);
+    for (const c of ['ETB', 'KES', 'TZS', 'NPR', 'LKR', 'PEN', 'ARS', 'UZS', 'XAF', 'XOF']) expect(isSupportedCurrency(c)).toBe(true);
+    expect(codes.slice(0, 5)).toEqual(['ILS', 'USD', 'EUR', 'GBP', 'THB']);
+    for (const c of SUPPORTED_CURRENCIES) {
+      expect(c.code).toMatch(/^[A-Z]{3}$/);
+      expect([0, 2, 3]).toContain(c.exponent);
+    }
   });
 
   it('rejects unknown currencies', () => {

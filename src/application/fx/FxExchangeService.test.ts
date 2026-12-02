@@ -28,6 +28,13 @@ describe('FX exchange engine', () => {
     expect(bal()).toEqual({ USD: 130000, THB: 100000, JPY: 2900000 });
   });
 
+  it('USD → Ethiopian birr opens an ETB wallet', () => {
+    const { fxService, tripId, bal } = setup();
+    fxService.exchange({ tripId, given: money(10000, 'USD'), received: money(1550000, 'ETB') });
+    expect(bal()).toEqual({ USD: 140000, THB: 100000, ETB: 1550000 });
+    expect(toDecimalString(exchangeRateView(money(10000, 'USD'), money(1550000, 'ETB')).receivedPerGiven)).toBe('155');
+  });
+
   it('a failure of either leg leaves both wallets untouched', () => {
     const { fxService, db, tripId, bal } = setup();
     const realRun = db.run.bind(db);

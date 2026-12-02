@@ -352,3 +352,10 @@ Physical Galaxy A54, Android 16, Hebrew/RTL, font scale 1.3, Expo Go 57.0.9 (Met
 - Automated: typecheck and lint clean; `notes.test.tsx` 7/7.
 - OTA `01a22da8-6b79-78aa-8706-1d494ece29aa` (commit `67de452`, runtime `1d71e4e4…`).
 - Device (A54): after two cold starts a new note opened with the three buttons in one small row at the bottom of the paper; the test note was deleted through the confirmation; trip RC unchanged (฿710).
+
+## All currencies in the picker — 2026-12-02 — PASS
+- Owner: exchanging USD → Ethiopian birr was impossible because ETB was not in the list; "all currencies" must be available.
+- `src/domain/money/currency.ts`: 36 common currencies unchanged (same order and exponents), plus every other active ISO 4217 cash currency (now 160+), sorted by Hebrew name, ISO exponents (ADR-0002 amendment). The picker search finds them by code or Hebrew name ("ביר"). Regional currencies (XAF/XOF/XCD/XPF) show no country flag; XCG shows Curaçao.
+- Rates: the secondary source (currency-api) looks up any code, so ETB and the others get reference rates when online; when no rate exists the app keeps its rule (no invented rate).
+- No schema change, no new dependency, fingerprint unchanged → OTA on `testing`.
+- Automated: typecheck and lint clean; **463/463 tests in 48 suites** (new: ETB/CLP/XOF/KWD/TND exponents, full-list checks, USD → ETB exchange opens an ETB wallet with rate 155).
