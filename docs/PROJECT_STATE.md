@@ -359,3 +359,4 @@ Physical Galaxy A54, Android 16, Hebrew/RTL, font scale 1.3, Expo Go 57.0.9 (Met
 - Rates: the secondary source (currency-api) looks up any code, so ETB and the others get reference rates when online; when no rate exists the app keeps its rule (no invented rate).
 - No schema change, no new dependency, fingerprint unchanged → OTA on `testing`.
 - Automated: typecheck and lint clean; **463/463 tests in 48 suites** (new: ETB/CLP/XOF/KWD/TND exponents, full-list checks, USD → ETB exchange opens an ETB wallet with rate 155).
+- OTA `01a23890-cd7a-7de0-a467-239524609af9` (commit `2ef6be4`). Device (A54), after two cold starts: Add Action → currency picker keeps the common currencies first (ILS, USD, EUR, THB…); searching "ETB" and typing "בי" in Hebrew each list only "ביר אתיופי" with the Ethiopian flag and `ETB Br`. Closed without saving; no data changed.
